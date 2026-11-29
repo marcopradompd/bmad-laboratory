@@ -3,6 +3,7 @@
  * Baseado diretamente nas associações e clubes mapeados no Plano de Negócio uGet.
  */
 import type {
+  BenefitBeneficiaryRecord,
   BenefitRecord,
   ClubRecord,
   PartnerRecord,
@@ -207,6 +208,7 @@ export class InMemoryCatalogStore {
   private partners = new Map<string, PartnerRecord>();
   private units = new Map<string, PartnerUnitRecord>();
   private benefits = new Map<string, BenefitRecord>();
+  private benefitBeneficiaries = new Map<string, BenefitBeneficiaryRecord[]>();
   private userClubIds = new Map<string, Set<string>>();
   private userFavoriteIds = new Map<string, Set<string>>();
 
@@ -219,22 +221,74 @@ export class InMemoryCatalogStore {
     this.partners.clear();
     this.units.clear();
     this.benefits.clear();
+    this.benefitBeneficiaries.clear();
     SEED_CLUBS.forEach((c) => this.clubs.set(c.id, { ...c }));
     SEED_PARTNERS.forEach((p) => this.partners.set(p.id, { ...p }));
     SEED_UNITS.forEach((u) => this.units.set(u.id, { ...u }));
     SEED_BENEFITS.forEach((b) => this.benefits.set(b.id, { ...b }));
   }
 
-  listClubs(): ClubRecord[] {
-    return Array.from(this.clubs.values()).filter((c) => c.isActive);
+  listClubs(includeInactive = false): ClubRecord[] {
+    return Array.from(this.clubs.values()).filter((c) => includeInactive || c.isActive);
   }
 
   getClubById(id: string): ClubRecord | null {
     return this.clubs.get(id) || null;
   }
 
+  createClub(rec: ClubRecord): ClubRecord {
+    this.clubs.set(rec.id, { ...rec });
+    return { ...rec };
+  }
+
+  setClubActive(id: string, isActive: boolean): ClubRecord | null {
+    const existing = this.clubs.get(id);
+    if (!existing) return null;
+    existing.isActive = isActive;
+    return { ...existing };
+  }
+
+  updateClub(id: string, patch: Partial<Pick<ClubRecord, 'name' | 'segment' | 'membersEstimate'>>): ClubRecord | null {
+    const existing = this.clubs.get(id);
+    if (!existing) return null;
+    if (patch.name !== undefined) existing.name = patch.name;
+    if (patch.segment !== undefined) existing.segment = patch.segment;
+    if (patch.membersEstimate !== undefined) existing.membersEstimate = patch.membersEstimate;
+    return { ...existing };
+  }
+
   getPartnerById(id: string): PartnerRecord | null {
     return this.partners.get(id) || null;
+  }
+
+  listPartners(includeInactive = false): PartnerRecord[] {
+    return Array.from(this.partners.values()).filter((p) => includeInactive || p.isActive);
+  }
+
+  createPartnerWithUnit(partner: PartnerRecord, unit: PartnerUnitRecord): { partner: PartnerRecord; unit: PartnerUnitRecord } {
+    this.partners.set(partner.id, { ...partner });
+    this.units.set(unit.id, { ...unit });
+    return { partner: { ...partner }, unit: { ...unit } };
+  }
+
+  setPartnerActive(id: string, isActive: boolean): PartnerRecord | null {
+    const existing = this.partners.get(id);
+    if (!existing) return null;
+    existing.isActive = isActive;
+    return { ...existing };
+  }
+
+  updatePartner(
+    id: string,
+    patch: Partial<Pick<PartnerRecord, 'name' | 'description' | 'phone' | 'website'>>
+  ): PartnerRecord | null {
+    const existing = this.partners.get(id);
+    if (!existing) return null;
+    if (patch.name !== undefined) existing.name = patch.name;
+    if (patch.description !== undefined) existing.description = patch.description;
+    if (patch.phone !== undefined) existing.phone = patch.phone;
+    if (patch.website !== undefined) existing.website = patch.website;
+    return { ...existing };
   }
 
   listUnitsByPartner(partnerId: string): PartnerUnitRecord[] {
@@ -249,10 +303,6 @@ export class InMemoryCatalogStore {
     return this.benefits.get(id) || null;
   }
 
-  listPartners(): PartnerRecord[] {
-    return Array.from(this.partners.values()).filter((p) => p.isActive);
-  }
-
   createBenefit(rec: BenefitRecord): BenefitRecord {
     this.benefits.set(rec.id, { ...rec });
     return { ...rec };
@@ -263,6 +313,32 @@ export class InMemoryCatalogStore {
     if (!existing) return null;
     existing.isActive = isActive;
     return { ...existing };
+  }
+
+  updateBenefit(
+    id: string,
+    patch: Partial<Pick<BenefitRecord, 'clubId' | 'partnerId' | 'title' | 'discountLabel' | 'rules' | 'validFromHour' | 'validToHour' | 'validWindowLabel' | 'isVip'>>
+  ): BenefitRecord | null {
+    const existing = this.benefits.get(id);
+    if (!existing) return null;
+    Object.assign(existing, patch);
+    return { ...existing };
+  }
+
+  deleteBenefit(id: string): boolean {
+    this.benefitBeneficiaries.delete(id);
+    return this.benefits.delete(id);
+  }
+
+  listBenefitBeneficiaries(benefitId: string): BenefitBeneficiaryRecord[] {
+    const list = this.benefitBeneficiaries.get(benefitId) || [];
+    return list.map((b) => ({ ...b }));
+  }
+
+  replaceBenefitBeneficiaries(benefitId: string, records: BenefitBeneficiaryRecord[]): BenefitBeneficiaryRecord[] {
+    const cloned = records.map((r) => ({ ...r }));
+    this.benefitBeneficiaries.set(benefitId, cloned);
+    return cloned.map((r) => ({ ...r }));
   }
 
   getUserClubs(userId: string): string[] {

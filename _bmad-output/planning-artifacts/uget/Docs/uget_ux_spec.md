@@ -1,11 +1,11 @@
 ---
 documentType: UX Design Specification
 productName: uGet — O Aplicativo de Alerta de Benefícios
-version: "1.0"
-date: "2026-11-28"
+version: "1.3"
+date: "2026-11-29"
 prdReference: "./uget_prd.md"
-designSystemReference: "../ugetds/index.html (ugetds v1.0)"
-status: "Draft v1.0 — Pronto para Handoff de Prototipagem / Desenvolvimento"
+designSystemReference: "../ugetds/index.html (ugetds v1.1)"
+status: "v1.3 — Especificação Sincronizada com o MVP"
 ---
 
 # Especificação de UX (UX Design Specification) — uGet
@@ -178,8 +178,15 @@ A notificação push é a **principal interface do uGet**. Ela precisa ser compr
 | **Selo de Desconto (`25% OFF`)** | `.uget-badge.uget-badge-berry.uget-mono` | Sempre em Berry `#9B246D` para escaneabilidade imediata |
 | **Selo de Clube / Categoria** | `.uget-badge.uget-badge-purple` | Roxo suave `#F3ECF8` com texto `#4E1F6B` |
 | **Carteirinha Digital** | `.uget-member-card` (`data-uget-tilt`) | Inclinação 3D suave no desktop/giroscópio |
-| **Notificação Flutuante / Toast** | `UgetDS.geoNotify({...})` (`.uget-geo-toast`) | Fundo Deep Navy com borda Berry translúcida |
-| **Ícones** | `[data-uget-icon="..."]` (`ugetds.js`) | Usar os 16 ícones SVG autorais (`pin-uget`, `geo-radar`, `bell-smart`, `qr-redeem`, etc.) |
+| **Tabs (Navegação por Abas)** | `.uget-tabs`, `.uget-tab-list`, `.uget-tab`, `.uget-tab-panel` (`data-uget-tabs`) | Segmented Pill Revolut + revelação Gemini + ARIA e setas do teclado |
+| **Menu Unificado de Conta e Produtos** | `.uget-account-menu`, `.uget-account-trigger`, `.uget-account-popover` (`account-menu.js`) | Popover alinhado à direita no header, responsivo (`calc(100vw - 24px)`), ARIA + `Esc` |
+| **Notificação Flutuante / Toast** | `UgetDS.toast({ variant, ... })` / `UgetDS.geoNotify({...})` (`.uget-geo-toast`) | Variantes semânticas `success` (verde + check), `warning` (âmbar + alerta), `error` (vermelho + X) e `geo` (Deep Navy) |
+| **Accordion Expansível** | `.uget-accordion`, `.uget-accordion-trigger`, `.uget-accordion-panel` (`data-uget-accordion`) | Inicialmente fechado ou aberto via `aria-expanded`, com rotação suave do chevron |
+| **Modal & Dialog de Confirmação** | `.uget-modal-backdrop`, `.uget-modal-sheet`, `.uget-modal-body`, `.uget-modal-footer` | Cabeçalho Deep Navy, rolagem interna segura, fechamento via `Esc` e rodapé alinhado à direita |
+| **Stepper Multi-Step** | `.uget-stepper`, `.uget-step-pill` (`.is-active`, `.is-done`) | Navegação entre etapas com indicador numérico e retorno clicável sem perda de estado |
+| **Switch Toggle** | `.uget-switch`, `.uget-switch-track` | Controle booleano acessível (`role="switch"`) para privacidade e preferências |
+| **Menu de Ações (3 Pontinhos)** | `.uget-kebab-btn` + popover de ações | Gatilho circular `36×36px` com ícone `more-vertical` para ações de linha em tabelas |
+| **Ícones** | `[data-uget-icon="..."]` (`ugetds.js`) | **30 ícones SVG autorais** (`pin-uget`, `geo-radar`, `bell-smart`, `qr-redeem`, `plus`, `check-circle`, `alert-triangle`, `x-circle`, `more-vertical`, `edit`, `trash`, etc.) |
 
 ---
 
@@ -206,8 +213,55 @@ A notificação push é a **principal interface do uGet**. Ela precisa ser compr
 
 ---
 
-## 9. Checklist de Prontidão para Prototipagem / Desenvolvimento
-- [x] PRD aprovado ([uget_prd.md](./uget_prd.md))
-- [x] Design System criado e validado ([ugetds](../ugetds/index.html))
-- [x] Arquitetura de informação, fluxos, telas e estados especificados (`uget_ux_spec.md`)
-- [ ] Próxima fase (quando autorizado): Protótipo interativo clicável ou implementação do MVP.
+## 9. Atualizações de UX & Arquitetura de Interface (v1.2–v1.3)
+
+### 9.1. Menu Unificado de Conta e Produtos (Header Global)
+Substitui botões soltos de troca de produto e o botão "Sair" avulso no `<header class="uget-header">` das três interfaces (`app_beneficiarios.html`, `portal_clubes_parceiros.html`, `portal_cadastro_admin.html`):
+- **Estado Autenticado:** pill com avatar circular (iniciais), nome curto (oculto `< 640px`) e chevron. Abre popover com:
+  1. **Identidade:** avatar, nome, e-mail e badge de papel + instituição (`Gestor de Clube · OAB-BA`, `Parceiro · Drogaria Vida`, `Super Admin · uGet`, `Beneficiário`).
+  2. **Minha Conta:** modais dedicados para **Meus dados** (nome/telefone editáveis; e-mail somente leitura), **Dados do clube / parceiro** (ou atalho **Meus clubes** no App do Beneficiário), **Alterar senha** (com validação de força mínima) e **Privacidade e dados**.
+  3. **Produtos uGet:** lista os 3 produtos com ícone, título, subtítulo curto e selo `Atual` no produto ativo (com suporte a filtro por papel em produção).
+  4. **Rodapé:** link **Manual de uso** (`uget_manual_uso.html` em nova aba) + divisor + **Sair** em destaque sutil de encerramento.
+- **Estado Não Autenticado (telas de login):** botão discreto com ícone de grade + `Produtos`, exibindo apenas a lista de produtos e o link para o Manual de uso.
+- **Acessibilidade:** `aria-haspopup="menu"`, `aria-expanded`, `role="menu"`, `role="menuitem"`, fechamento via clique externo ou tecla `Esc` (restaurando o foco ao gatilho).
+
+### 9.2. Login Progressivo no Portal de Clubes e Parceiros
+- Na tela de acesso de `portal_clubes_parceiros.html`, o usuário vê primeiro a orientação *"Selecione um clube ou parceiro para fazer login."* seguida do select **"Clubes e parceiros"** (agrupado entre *Clubes e Associações* e *Estabelecimentos Parceiros* e sincronizado com a Central de Cadastros).
+- Os campos **E-mail corporativo**, **Senha** e o botão **Entrar no Portal** aparecem progressivamente abaixo do select apenas após a escolha de uma instituição.
+
+### 9.3. Central de Cadastros (`portal_cadastro_admin.html`)
+- Nova interface administrativa vestida 100% com `ugetds` e organizada em 2 abas oficiais (`.uget-tabs`): **Clubes e Associações** e **Estabelecimentos Parceiros**, com KPIs no topo, cadastro com criação opcional do acesso do gestor e tabela de ativação/pausa imediata.
+
+### 9.4. Diretriz de UX Writing (Linguagem Simples e Acolhedora)
+- **Regra obrigatória de microcopy:** não exibir códigos internos de requisitos/telas (`RN-01`, `T03`, `RF-06`) nem siglas técnicas (`RBAC`, `OWASP`, `PII`, `HMAC`, `DND`, `B2B`, `LGPD Art. 18`) em rótulos voltados ao usuário final.
+- **Substituições padrão adotadas:** *"seus dados estão protegidos"*, *"segurança reforçada"*, *"benefício corporativo"*, *"acesso por perfil"*, *"alertas e privacidade"*, *"carteirinha pronta sem internet"* e *"horário de silêncio"*.
+
+### 9.5. Fluxo Multi-Step de Convênios com Beneficiários (`portal_clubes_parceiros.html`)
+- **Ação principal na listagem:** no cabeçalho de *"Seus Convênios Cadastrados"*, ao lado do contador de itens, fica o botão primário **`Criar novo convênio`** (com ícone `plus` `+`). O antigo formulário inline foi removido, equilibrando o card *"Validar uGet Pass do Cliente"* em largura total.
+- **Modal Multi-Step (2 etapas com `.uget-stepper`):**
+  1. **Step 1 — Dados do Convênio:** Clube (filtrado por tenant para `CLUB_MANAGER`), Parceiro (filtrado para `PARTNER_MANAGER`), Título da Oferta, Desconto e Regras de Uso. Rodapé com **Cancelar** e **Prosseguir** (com validação antes de avançar).
+  2. **Step 2 — Cadastro de Beneficiários:** permite voltar ao Step 1 clicando no indicador do passo 1 sem perder dados. Contém:
+     - **Accordion inicialmente fechado** com rótulo **"Novo beneficiário"** (`.uget-accordion`), expandindo os campos *Nome completo*, *Data de nascimento*, *CPF* (máscara `000.000.000-00`), *Endereço*, *Telefone* (máscara), *E-mail* e *Senha* (obrigatória na criação; opcional na edição) + botão **"Adicionar beneficiário"**.
+     - **Lista de beneficiários adicionados** (*Nome*, *Telefone*, *E-mail*, *Data de cadastro* e *Ações*):
+       - **Editar:** abre o accordion preenchido, exibe **Data de cadastro** em modo somente leitura e troca a ação por **Cancelar** e **Salvar**.
+       - **Excluir:** abre dialog de confirmação sobreposto com a mensagem `"Deseja seguir com a exclusão deste beneficiário?"` e botões **Não** / **Sim**.
+     - Rodapé com **Cancelar** e **Adicionar convênio** (ou **Salvar alterações** no modo edição).
+- **Feedback de Conclusão:** fecha o modal, atualiza a tabela e KPIs imediatamente e exibe o **toast verde com ícone de check** (`UgetDS.toast({ variant: 'success' })`): **`"Convênio adicionado com sucesso"`**.
+
+### 9.6. Menu de Ações (3 Pontinhos) na Tabela de Convênios
+- Substitui botões soltos por linha por um menu contextual `.uget-kebab-btn` (`...`) alinhado à direita em cada convênio cadastrado, com fechamento ao clicar fora ou pressionar `Esc`:
+  - **Pausar / Reativar:** alterna o status imediatamente com feedback por toast semântico (`warning` ao pausar, `success` ao reativar).
+  - **Editar:** reabre o modal multi-step preenchido com os dados do convênio e os beneficiários vinculados.
+  - **Excluir:** solicita confirmação via dialog sobreposto e remove permanentemente o convênio.
+
+### 9.7. Evolução do `ugetds` v1.1 (Feedback Semântico & Novos Componentes)
+- **Toasts Semânticos:** suporte nativo a `success` (verde + `check-circle`), `warning` (âmbar + `alert-triangle`), `error` (vermelho + `x-circle`) e `geo` (Deep Navy) via `UgetDS.toast(...)`.
+- **Componentes & Ícones:** promoção de **Accordion**, **Modal**, **Stepper**, **Switch** e **Kebab 3 pontinhos** para o core do `ugetds`, além da expansão da iconografia autoral para **30 ícones SVG** documentados e copiáveis em [ugetds/index.html](../ugetds/index.html).
+
+---
+
+## 10. Checklist de Entrega do MVP
+- [x] PRD aprovado e atualizado ([uget_prd.md](./uget_prd.md))
+- [x] Design System `ugetds` v1.1 validado com Toasts Semânticos, Accordion, Modal, Stepper, Switch, Kebab, Tabs, Menu Unificado e 30 ícones SVG ([ugetds](../ugetds/index.html))
+- [x] Arquitetura de informação, fluxos, telas, estados e diretrizes de UX Writing especificados (`uget_ux_spec.md`)
+- [x] MVP completo implementado (Módulos 1 a 7 — 3 plataformas integradas + Manual Interativo [uget_manual_uso.html](./uget_manual_uso.html) + 39/39 testes E2E passando).

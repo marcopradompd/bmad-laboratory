@@ -84,3 +84,40 @@ export interface EnrichedBenefitItem {
   distanceLabel: string;
   mapsUrl: string;
 }
+
+export interface BenefitBeneficiaryRecord {
+  id: string;
+  benefitId: string;
+  nameEncrypted: string;
+  birthDateEncrypted: string;
+  cpfEncrypted: string;
+  addressEncrypted: string;
+  phoneEncrypted: string;
+  emailEncrypted: string;
+  passwordHash: string;
+  registeredAt: string;
+  updatedAt: string;
+}
+
+export interface BenefitBeneficiaryInput {
+  id?: string;
+  name: string;
+  birthDate: string;
+  cpf: string;
+  address: string;
+  phone: string;
+  email: string;
+  password?: string;
+  registeredAt?: string;
+}
+
+export interface BenefitBeneficiaryView {
+  id: string;
+  name: string;
+  birthDate: string;
+  cpf: string;
+  address: string;
+  phone: string;
+  email: string;
+  registeredAt: string;
+}

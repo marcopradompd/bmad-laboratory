@@ -75,7 +75,15 @@
     items: [],
     activeDetail: null,
     surveyRating: 5,
-    consents: { gps: true, push: true, surveys: true }
+    consents: { gps: true, push: true, surveys: true },
+    userSession: {
+      authenticated: true,
+      name: 'Associado uGet',
+      email: 'associado@uget.app',
+      phone: '+55 71 99999-0000',
+      role: 'USER_ASSOCIATE',
+      offlineMode: true
+    }
   };
 
   const els = {
@@ -220,7 +228,12 @@
       const data = await res.json();
       state.clubs = data.clubs || [];
     } catch {
-      state.clubs = FALLBACK_CLUBS;
+      try {
+        const shared = JSON.parse(localStorage.getItem('uget_shared_clubs_v1') || 'null');
+        state.clubs = Array.isArray(shared) ? shared.filter((c) => c.isActive !== false) : FALLBACK_CLUBS;
+      } catch {
+        state.clubs = FALLBACK_CLUBS;
+      }
     }
     renderClubs();
     syncOfflinePassCard();
@@ -400,10 +413,10 @@
     if (!state.consents.surveys) {
       if (window.UgetDS) {
         window.UgetDS.geoNotify({
-          title: 'Pesquisa desativada (LGPD)',
-          message: 'Ative "Micro-pesquisa Pós-Visita" na Central LGPD para avaliar estabelecimentos.',
-          badge: 'LGPD',
-          discount: 'PRIVACIDADE'
+          title: 'Avaliação desativada',
+          message: 'Ative "Avaliação Rápida da Visita" na aba Alertas e Privacidade para avaliar estabelecimentos.',
+          badge: 'Privacidade',
+          discount: 'DESATIVADO'
         });
       }
       return;
@@ -435,6 +448,36 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (window.UgetAccountMenu) {
+      window.UgetAccountMenu.mount({
+        containerId: 'ugetAccountMenuMount',
+        currentProduct: 'beneficiary',
+        getSession: () => state.userSession,
+        onSessionUpdated: (patch) => {
+          Object.assign(state.userSession, patch);
+          const holder = document.getElementById('passHolderName');
+          if (holder && patch.name) holder.textContent = patch.name;
+        },
+        onOpenClubs: () => {
+          switchTab('viewExplore');
+          if (els.clubsGrid) els.clubsGrid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        },
+        onOpenPrivacy: () => switchTab('viewPrivacy'),
+        onLogout: () => {
+          state.userSession.authenticated = false;
+          window.UgetAccountMenu.refresh();
+          if (window.UgetDS) {
+            window.UgetDS.geoNotify({
+              title: 'Sessão encerrada',
+              message: 'Você saiu da sua conta com segurança.',
+              badge: 'Conta',
+              discount: 'SAIR'
+            });
+          }
+        }
+      });
+    }
+
     loadSurveyMetrics();
     fetchClubs().then(async () => {
       await fetchNearbyBenefits();
@@ -452,10 +495,10 @@
         if (!state.consents.gps || !state.consents.push) {
           if (window.UgetDS) {
             window.UgetDS.geoNotify({
-              title: 'Alertas pausados pela LGPD',
-              message: 'Reative GPS e Push na aba "Raio & Central LGPD" para receber alertas.',
-              badge: 'LGPD',
-              discount: 'BLOQUEADO'
+              title: 'Alertas pausados por você',
+              message: 'Reative Localização e Avisos na aba "Alertas e Privacidade" para voltar a receber alertas.',
+              badge: 'Privacidade',
+              discount: 'PAUSADO'
             });
           }
           return;
@@ -464,9 +507,9 @@
         if (!nearest) {
           if (window.UgetDS) {
             window.UgetDS.geoNotify({
-              title: 'Nenhum convênio no raio atual',
-              message: 'Ative seus clubes ou aumente o raio para simular um alerta de proximidade.',
-              badge: 'Geofencing',
+              title: 'Nenhum benefício perto de você',
+              message: 'Ative seus clubes ou aumente a distância para receber alertas de proximidade.',
+              badge: 'Por perto',
               discount: 'RADAR'
             });
           }
@@ -475,8 +518,8 @@
         if (window.UgetDS) {
           window.UgetDS.geoNotify({
             title: `${nearest.discountLabel} em ${nearest.partner.name}`,
-            message: `Você está a ${nearest.distanceLabel} (${nearest.unit.neighborhood}). Convênio ${nearest.club.name} ativo agora!`,
-            badge: `Push HA · ${nearest.distanceLabel}`,
+            message: `Você está a ${nearest.distanceLabel} (${nearest.unit.neighborhood}). Seu benefício ${nearest.club.name} está ativo agora!`,
+            badge: `Perto de você · ${nearest.distanceLabel}`,
             discount: nearest.discountLabel
           });
         }
@@ -511,8 +554,8 @@
         if (window.UgetDS) {
           window.UgetDS.geoNotify({
             title: 'Preferências salvas!',
-            message: `Raio de ${formatRadiusLabel(state.radius)} e Não Perturbe (${els.dndStartInput.value}h às ${els.dndEndInput.value}h) atualizados.`,
-            badge: 'Geofencing',
+            message: `Distância de ${formatRadiusLabel(state.radius)} e horário de silêncio (${els.dndStartInput.value}h às ${els.dndEndInput.value}h) atualizados.`,
+            badge: 'Alertas',
             discount: 'SALVO'
           });
         }
@@ -555,10 +598,10 @@
         loadSurveyMetrics();
         if (window.UgetDS) {
           window.UgetDS.geoNotify({
-            title: 'Cache local & dados limpos',
-            message: 'Em contas autenticadas, a API /api/v1/lgpd/anonymize revoga sessões e anonimiza PII irreversivelmente.',
-            badge: 'LGPD Art. 18',
-            discount: 'ANONIMIZADO'
+            title: 'Seus dados foram apagados',
+            message: 'Suas informações pessoais foram removidas com segurança reforçada e suas sessões encerradas.',
+            badge: 'Privacidade',
+            discount: 'CONCLUÍDO'
           });
         }
       });
@@ -569,9 +612,9 @@
         syncOfflinePassCard();
         if (window.UgetDS) {
           window.UgetDS.geoNotify({
-            title: 'uGet Pass sincronizado!',
-            message: 'QR Code assinado salvo localmente para uso sem internet por 24h.',
-            badge: 'Offline Ready',
+            title: 'Carteirinha atualizada!',
+            message: 'Seu uGet Pass foi salvo com segurança reforçada para uso sem internet por 24h.',
+            badge: 'Pronta sem internet',
             discount: 'OK'
           });
         }

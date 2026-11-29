@@ -687,6 +687,247 @@ body.uget-body ::selection {
   animation: ugetAnimationIn 0.5s var(--uget-ease-gemini) both;
 }
 
+.uget-geo-toast.is-success {
+  background: linear-gradient(135deg, #065F46 0%, #047857 100%);
+  border-color: rgba(110, 231, 183, 0.45);
+  box-shadow: 0 18px 40px rgba(6, 95, 70, 0.34);
+}
+
+.uget-geo-toast.is-warning {
+  background: linear-gradient(135deg, #92400E 0%, #B45309 100%);
+  border-color: rgba(253, 224, 71, 0.45);
+  box-shadow: 0 18px 40px rgba(146, 64, 14, 0.34);
+}
+
+.uget-geo-toast.is-error {
+  background: linear-gradient(135deg, #991B1B 0%, #B91C1C 100%);
+  border-color: rgba(252, 165, 165, 0.45);
+  box-shadow: 0 18px 40px rgba(153, 27, 27, 0.34);
+}
+
+.uget-toast-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #6B2F8F, #9B246D);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #FFFFFF;
+}
+
+.uget-geo-toast.is-success .uget-toast-icon-box {
+  background: rgba(16, 185, 129, 0.28);
+  color: #D1FAE5;
+}
+
+.uget-geo-toast.is-warning .uget-toast-icon-box {
+  background: rgba(251, 191, 36, 0.28);
+  color: #FEF3C7;
+}
+
+.uget-geo-toast.is-error .uget-toast-icon-box {
+  background: rgba(248, 113, 113, 0.28);
+  color: #FEE2E2;
+}
+
+/* ============================================================================
+   ACCORDION, SWITCH, STEPPER, MODAL & KEBAB MENU (COMPONENTES OFICIAIS UGETDS)
+   ============================================================================ */
+.uget-accordion {
+  border: 1.5px solid var(--uget-border);
+  border-radius: var(--uget-radius-lg);
+  background: var(--uget-bg-canvas);
+  overflow: hidden;
+}
+
+.uget-accordion-trigger {
+  width: 100%;
+  padding: 15px 20px;
+  border: 0;
+  background: var(--uget-bg-surface);
+  color: var(--uget-navy);
+  font-family: var(--uget-font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.uget-accordion-trigger:hover {
+  background: var(--uget-purple-soft);
+  color: var(--uget-purple-dark);
+}
+
+.uget-accordion-chevron {
+  display: inline-flex;
+  transition: transform 0.22s var(--uget-ease-revolut);
+}
+
+.uget-accordion.is-open .uget-accordion-chevron {
+  transform: rotate(180deg);
+}
+
+.uget-accordion-panel {
+  display: none;
+  padding: 18px 20px;
+  border-top: 1px solid var(--uget-border-subtle);
+}
+
+.uget-accordion.is-open .uget-accordion-panel {
+  display: block;
+  animation: ugetAnimationIn 0.25s var(--uget-ease-gemini) both;
+}
+
+/* Switch Toggle */
+.uget-switch {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.uget-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.uget-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--uget-radius-pill);
+  background: var(--uget-border);
+  cursor: pointer;
+  transition: background-color 0.25s var(--uget-ease-revolut);
+}
+
+.uget-switch-track::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  left: 3px;
+  top: 3px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(3, 34, 58, 0.2);
+  transition: transform 0.25s var(--uget-ease-revolut);
+}
+
+.uget-switch input:checked + .uget-switch-track {
+  background: var(--uget-gradient-brand);
+}
+
+.uget-switch input:checked + .uget-switch-track::after {
+  transform: translateX(20px);
+}
+
+/* Stepper Multi-Step */
+.uget-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.uget-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: var(--uget-radius-pill);
+  border: 1.5px solid var(--uget-border);
+  background: var(--uget-bg-surface);
+  color: var(--uget-ink-secondary);
+  font-family: var(--uget-font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.uget-step-pill.is-active {
+  background: var(--uget-navy);
+  border-color: var(--uget-navy);
+  color: #FFFFFF;
+}
+
+.uget-step-pill.is-done {
+  background: var(--uget-success-bg);
+  border-color: var(--uget-success-border);
+  color: var(--uget-success-ink);
+}
+
+/* Modal & Dialog de Confirmação */
+.uget-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  background: rgba(3, 34, 58, 0.58);
+  backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.uget-modal-backdrop.is-open {
+  display: flex;
+}
+
+.uget-modal-sheet {
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--uget-bg-surface);
+  border-radius: var(--uget-radius-xl);
+  box-shadow: var(--uget-shadow-lg);
+  overflow: hidden;
+  animation: ugetAnimationIn 0.28s var(--uget-ease-gemini) both;
+}
+
+.uget-modal-body {
+  padding: 24px 28px;
+  overflow-y: auto;
+}
+
+.uget-modal-footer {
+  padding: 16px 28px;
+  border-top: 1px solid var(--uget-border-subtle);
+  background: var(--uget-bg-canvas);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Botão 3 Pontinhos (Kebab Menu) */
+.uget-kebab-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--uget-border);
+  background: var(--uget-bg-surface);
+  color: var(--uget-ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.uget-kebab-btn:hover {
+  background: var(--uget-purple-soft);
+  border-color: var(--uget-purple);
+  color: var(--uget-purple-dark);
+}
+
 /* ============================================================================
    GEO RADAR ANIMATION (EXCLUSIVO UGET)
    ============================================================================ */
@@ -814,6 +1055,240 @@ body.uget-body ::selection {
 .uget-tab-panel.is-active {
   display: block;
   animation: ugetAnimationIn 0.48s var(--uget-ease-gemini) both;
+}
+
+/* ============================================================================
+   ACCOUNT & PRODUCTS UNIFIED MENU (HEADER POPOVER + MODAIS REVOLUT/UGET)
+   ============================================================================ */
+.uget-account-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.uget-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 4px 12px 4px 6px;
+  border-radius: var(--uget-radius-pill);
+  border: 1.5px solid var(--uget-border);
+  background: var(--uget-bg-surface);
+  color: var(--uget-ink-primary);
+  font-family: var(--uget-font-display);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.uget-account-trigger.is-guest {
+  padding: 4px 14px;
+}
+
+.uget-account-trigger:hover,
+.uget-account-trigger[aria-expanded="true"] {
+  border-color: var(--uget-purple);
+  background: var(--uget-purple-soft);
+  box-shadow: var(--uget-shadow-sm);
+}
+
+.uget-account-trigger:focus-visible {
+  outline: 2px solid var(--uget-purple);
+  outline-offset: 2px;
+}
+
+.uget-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--uget-gradient-brand);
+  color: #FFFFFF;
+  font-family: var(--uget-font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+}
+
+.uget-avatar.is-lg {
+  width: 44px;
+  height: 44px;
+  font-size: 0.96rem;
+}
+
+.uget-account-chevron {
+  transition: transform 0.2s var(--uget-ease-revolut);
+  color: var(--uget-ink-muted);
+  display: inline-flex;
+}
+
+.uget-account-trigger[aria-expanded="true"] .uget-account-chevron {
+  transform: rotate(180deg);
+}
+
+.uget-account-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(348px, calc(100vw - 24px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  background: var(--uget-bg-surface);
+  border: 1px solid var(--uget-border);
+  border-radius: var(--uget-radius-xl);
+  box-shadow: var(--uget-shadow-lg);
+  padding: 12px;
+  z-index: 120;
+  display: none;
+}
+
+.uget-account-popover.is-open {
+  display: block;
+  animation: ugetAnimationIn 0.22s var(--uget-ease-gemini) both;
+}
+
+.uget-menu-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--uget-radius-lg);
+  background: var(--uget-bg-canvas);
+  margin-bottom: 8px;
+}
+
+.uget-menu-section-label {
+  display: block;
+  padding: 8px 12px 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--uget-ink-muted);
+}
+
+.uget-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--uget-radius-md);
+  background: transparent;
+  color: var(--uget-ink-primary);
+  font-family: var(--uget-font-body);
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.uget-menu-item:hover,
+.uget-menu-item:focus-visible {
+  background: var(--uget-bg-subtle);
+  outline: none;
+}
+
+.uget-menu-item.is-current {
+  background: var(--uget-purple-soft);
+}
+
+.uget-menu-item-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--uget-bg-subtle);
+  color: var(--uget-navy);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.uget-menu-item.is-current .uget-menu-item-icon {
+  background: var(--uget-gradient-brand);
+  color: #FFFFFF;
+}
+
+.uget-menu-item-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.uget-menu-item-title {
+  font-weight: 600;
+  font-size: 0.86rem;
+  color: var(--uget-ink-primary);
+}
+
+.uget-menu-item-sub {
+  font-size: 0.74rem;
+  color: var(--uget-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uget-menu-divider {
+  height: 1px;
+  background: var(--uget-border-subtle);
+  margin: 8px 4px;
+}
+
+.uget-menu-item.is-danger {
+  color: var(--uget-error-ink);
+}
+
+.uget-menu-item.is-danger .uget-menu-item-icon {
+  background: var(--uget-error-bg);
+  color: var(--uget-error-ink);
+}
+
+.uget-menu-item.is-danger:hover {
+  background: var(--uget-error-bg);
+}
+
+.uget-am-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(3, 34, 58, 0.56);
+  backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.uget-am-backdrop.is-open {
+  display: flex;
+}
+
+.uget-am-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--uget-bg-surface);
+  border-radius: var(--uget-radius-xl);
+  box-shadow: var(--uget-shadow-lg);
+  animation: ugetAnimationIn 0.28s var(--uget-ease-gemini) both;
+}
+
+@media (max-width: 640px) {
+  .uget-account-name {
+    display: none;
+  }
 }
 
 /* ============================================================================

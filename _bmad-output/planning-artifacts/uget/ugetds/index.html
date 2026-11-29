@@ -509,12 +509,98 @@
           </div>
         </article>
       </div>
+      <!-- ==================================================================
+           NOVOS COMPONENTES OFICIAIS: TOASTS SEMÂNTICOS, ACCORDION, MODAL,
+           STEPPER, SWITCH & MENU 3 PONTINHOS
+           ================================================================== -->
+      <div class="ug-grid-2" style="margin-top:32px;">
+        <!-- Toasts Semânticos (Sucesso, Atenção, Erro & Geo) -->
+        <div class="uget-card uget-flashlight">
+          <span class="uget-mono" style="font-size:0.72rem; color:var(--uget-purple);">UgetDS.toast({ variant })</span>
+          <h3 class="uget-h4" style="margin:6px 0 10px;">Toasts Semânticos</h3>
+          <p class="uget-text" style="font-size:0.84rem; margin-bottom:18px;">Feedback instantâneo com variantes oficiais de <strong>sucesso</strong> (verde + check), <strong>atenção</strong> (âmbar), <strong>erro</strong> (vermelho) e <strong>geo</strong>.</p>
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <button type="button" class="uget-btn uget-btn-sm" style="background:#047857; color:#fff;" onclick="UgetDS.toast({ variant: 'success', title: 'Convênio adicionado com sucesso', message: 'A oferta já está ativa no Portal e no App.' })">
+              <span data-uget-icon="check-circle" data-size="16"></span>
+              <span>Toast Sucesso</span>
+            </button>
+            <button type="button" class="uget-btn uget-btn-sm" style="background:#B45309; color:#fff;" onclick="UgetDS.toast({ variant: 'warning', title: 'Atenção aos campos obrigatórios', message: 'Preencha todos os dados antes de prosseguir.' })">
+              <span data-uget-icon="alert-triangle" data-size="16"></span>
+              <span>Toast Warning</span>
+            </button>
+            <button type="button" class="uget-btn uget-btn-sm" style="background:#B91C1C; color:#fff;" onclick="UgetDS.toast({ variant: 'error', title: 'Não foi possível concluir', message: 'Verifique suas credenciais ou tente novamente.' })">
+              <span data-uget-icon="x-circle" data-size="16"></span>
+              <span>Toast Erro</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Accordion, Switch, Stepper, Kebab & Modal -->
+        <div class="uget-card uget-flashlight">
+          <span class="uget-mono" style="font-size:0.72rem; color:var(--uget-purple);">.uget-accordion · .uget-stepper · .uget-switch · .uget-modal</span>
+          <h3 class="uget-h4" style="margin:6px 0 14px;">Accordion, Stepper, Switch &amp; Modal</h3>
+
+          <!-- Stepper Demo -->
+          <div class="uget-stepper" style="margin-bottom:16px;">
+            <span class="uget-step-pill is-done"><span data-uget-icon="check" data-size="14"></span> 1. Dados do Convênio</span>
+            <span style="color:var(--uget-ink-subtle);">→</span>
+            <span class="uget-step-pill is-active">2. Beneficiários</span>
+          </div>
+
+          <!-- Accordion Demo -->
+          <div class="uget-accordion" data-uget-accordion style="margin-bottom:16px;">
+            <button type="button" class="uget-accordion-trigger" aria-expanded="false">
+              <span>Accordion expansível (ex.: Novo beneficiário)</span>
+              <span class="uget-accordion-chevron" data-uget-icon="chevron-down" data-size="16"></span>
+            </button>
+            <div class="uget-accordion-panel">
+              <p class="uget-text" style="font-size:0.84rem; margin:0;">Conteúdo interno revelado suavemente com física Gemini. Basta adicionar <code>data-uget-accordion</code> ao container <code>.uget-accordion</code>.</p>
+            </div>
+          </div>
+
+          <!-- Switch + Kebab + Modal Trigger -->
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <label class="uget-switch">
+                <input type="checkbox" checked />
+                <span class="uget-switch-track"></span>
+              </label>
+              <span style="font-size:0.82rem; font-weight:600;">Switch ugetds</span>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button type="button" class="uget-kebab-btn" aria-label="Menu de 3 pontinhos" onclick="UgetDS.toast({ variant: 'geo', title: 'Menu de Ações (3 pontinhos)', message: 'Usado nas tabelas para Editar, Pausar, Reativar e Excluir.' })">
+                <span data-uget-icon="more-vertical" data-size="16"></span>
+              </button>
+              <button type="button" class="uget-btn uget-btn-navy uget-btn-sm" onclick="document.getElementById('dsDemoModal').classList.add('is-open')">
+                <span>Abrir Modal ugetds</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- ======================================================================
-       05 / MOTION & INTERAÇÕES (REVOLUT + GEMINI)
-       ====================================================================== -->
+  <!-- MODAL DEMO DO UGETDS -->
+  <div id="dsDemoModal" class="uget-modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.remove('is-open')">
+    <div class="uget-modal-sheet">
+      <div class="uget-chevron-surface" style="background:var(--uget-gradient-navy); color:#fff; padding:22px 26px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <span class="uget-mono" style="font-size:0.7rem; color:#D8B4FE;">COMPONENTE MODAL</span>
+          <h3 class="uget-h4" style="color:#fff; margin:4px 0 0;">Modal Oficial ugetds</h3>
+        </div>
+        <button type="button" class="uget-btn uget-btn-sm" style="background:rgba(255,255,255,0.16); color:#fff; height:32px; padding:0 12px;" onclick="document.getElementById('dsDemoModal').classList.remove('is-open')">Fechar</button>
+      </div>
+      <div class="uget-modal-body">
+        <p class="uget-text" style="font-size:0.88rem;">Estrutura padronizada com cabeçalho Deep Navy, rolagem interna segura e rodapé de ações alinhado à direita — pronta para fluxos simples, multi-step e confirmações.</p>
+      </div>
+      <div class="uget-modal-footer">
+        <button type="button" class="uget-btn uget-btn-outline uget-btn-sm" onclick="document.getElementById('dsDemoModal').classList.remove('is-open')">Cancelar</button>
+        <button type="button" class="uget-btn uget-btn-brand uget-btn-sm" onclick="document.getElementById('dsDemoModal').classList.remove('is-open'); UgetDS.toast({ variant: 'success', title: 'Ação confirmada!', message: 'Exemplo de integração Modal + Toast Sucesso.' })">Confirmar</button>
+      </div>
+    </div>
+  </div>
   <section id="motion" class="uget-section">
     <div class="uget-container">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:36px;">
@@ -612,14 +698,14 @@
   </section>
 
   <!-- ======================================================================
-       06 / ICONOGRAFIA AUTORAL UGET (16 ÍCONES SVG EXCLUSIVOS)
+       06 / ICONOGRAFIA AUTORAL UGET (30 ÍCONES SVG EXCLUSIVOS)
        ====================================================================== -->
   <section id="icons" class="uget-section" style="background:#FFFFFF; border-top:1px solid var(--uget-border-subtle);">
     <div class="uget-container">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:32px;">
         <div>
           <span class="uget-eyebrow"><span data-uget-icon="chevron-brand" data-size="14"></span> 06 / Iconografia Autoral</span>
-          <h2 class="uget-h2" style="margin-top:8px;">16 Ícones Exclusivos do Domínio uGet</h2>
+          <h2 class="uget-h2" style="margin-top:8px;">30 Ícones Exclusivos do Domínio uGet</h2>
         </div>
         <span class="uget-mono" style="font-size:0.74rem; color:var(--uget-ink-muted);">Clique em qualquer ícone para copiar o atributo</span>
       </div>
@@ -641,6 +727,20 @@
         <div class="ug-icon-tile" data-uget-copy='data-uget-icon="filter"'><span data-uget-icon="filter" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">filter</span></div>
         <div class="ug-icon-tile" data-uget-copy='data-uget-icon="arrow-right"'><span data-uget-icon="arrow-right" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">arrow</span></div>
         <div class="ug-icon-tile" data-uget-copy='data-uget-icon="chevron-brand"'><span data-uget-icon="chevron-brand" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">chevron</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="check"'><span data-uget-icon="check" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">check</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="check-circle"'><span data-uget-icon="check-circle" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">check-circle</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="alert-triangle"'><span data-uget-icon="alert-triangle" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">alert-tri</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="x-circle"'><span data-uget-icon="x-circle" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">x-circle</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="more-vertical"'><span data-uget-icon="more-vertical" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">more-vert</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="chevron-down"'><span data-uget-icon="chevron-down" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">chev-down</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="edit"'><span data-uget-icon="edit" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">edit</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="trash"'><span data-uget-icon="trash" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">trash</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="user"'><span data-uget-icon="user" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">user</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="lock"'><span data-uget-icon="lock" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">lock</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="shield"'><span data-uget-icon="shield" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">shield</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="logout"'><span data-uget-icon="logout" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">logout</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="grid-apps"'><span data-uget-icon="grid-apps" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">grid-apps</span></div>
+        <div class="ug-icon-tile" data-uget-copy='data-uget-icon="plus"'><span data-uget-icon="plus" data-size="24"></span><span class="uget-mono" style="font-size:0.65rem;">plus</span></div>
       </div>
     </div>
   </section>

@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>uGet — Portal de Clubes e Parceiros</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../ugetds/ugetds.css" />
+  <style>
+    .b2b-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 28px; }
+    .b2b-validator-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: center; }
+    .b2b-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .b2b-table th {
+      text-align: left;
+      padding: 12px 14px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--uget-ink-muted);
+      border-bottom: 1px solid var(--uget-border);
+    }
+    .b2b-table td {
+      padding: 14px;
+      border-bottom: 1px solid var(--uget-border-subtle);
+      vertical-align: middle;
+    }
+    .b2b-hidden { display: none !important; }
+
+    /* Botão 3 pontinhos + Menu Dropdown Flutuante (position: fixed para nunca cortar) */
+    .b2b-kebab-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--uget-border);
+      background: var(--uget-bg-surface);
+      color: var(--uget-ink-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .b2b-kebab-btn:hover,
+    .b2b-kebab-btn[aria-expanded="true"] {
+      background: var(--uget-purple-soft);
+      border-color: var(--uget-purple);
+      color: var(--uget-purple-dark);
+    }
+    .b2b-row-menu {
+      position: fixed;
+      z-index: 140;
+      min-width: 176px;
+      background: var(--uget-bg-surface);
+      border: 1px solid var(--uget-border);
+      border-radius: var(--uget-radius-lg);
+      box-shadow: var(--uget-shadow-lg);
+      padding: 6px;
+      display: none;
+    }
+    .b2b-row-menu.is-open {
+      display: block;
+      animation: ugetAnimationIn 0.18s var(--uget-ease-gemini) both;
+    }
+
+    /* Modal Multi-Step de Convênio */
+    .b2b-wizard-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: rgba(3, 34, 58, 0.58);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .b2b-wizard-backdrop.is-open { display: flex; }
+    .b2b-wizard-sheet {
+      width: 100%;
+      max-width: 780px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--uget-bg-surface);
+      border-radius: var(--uget-radius-xl);
+      box-shadow: var(--uget-shadow-lg);
+      overflow: hidden;
+      animation: ugetAnimationIn 0.28s var(--uget-ease-gemini) both;
+    }
+    .b2b-wizard-body {
+      padding: 24px 28px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .b2b-wizard-footer {
+      padding: 16px 28px;
+      border-top: 1px solid var(--uget-border-subtle);
+      background: var(--uget-bg-canvas);
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .b2b-stepper {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .b2b-step-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: var(--uget-radius-pill);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.78);
+      font-family: var(--uget-font-display);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .b2b-step-pill.is-active {
+      background: #FFFFFF;
+      color: var(--uget-navy);
+      border-color: #FFFFFF;
+    }
+    .b2b-step-pill.is-done {
+      background: rgba(16, 185, 129, 0.22);
+      color: #D1FAE5;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    /* Accordion "Novo beneficiário" */
+    .b2b-accordion {
+      border: 1.5px solid var(--uget-border);
+      border-radius: var(--uget-radius-lg);
+      background: var(--uget-bg-canvas);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .b2b-accordion-trigger {
+      width: 100%;
+      padding: 14px 18px;
+      border: 0;
+      background: var(--uget-bg-surface);
+      color: var(--uget-navy);
+      font-family: var(--uget-font-display);
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .b2b-accordion-trigger:hover { background: var(--uget-purple-soft); }
+    .b2b-accordion-chevron { transition: transform 0.2s ease; display: inline-flex; }
+    .b2b-accordion.is-open .b2b-accordion-chevron { transform: rotate(180deg); }
+    .b2b-accordion-panel {
+      display: none;
+      padding: 18px;
+      border-top: 1px solid var(--uget-border-subtle);
+    }
+    .b2b-accordion.is-open .b2b-accordion-panel { display: block; }
+    .b2b-form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Dialog de Confirmação sobreposto */
+    .b2b-confirm-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 185;
+      background: rgba(3, 34, 58, 0.64);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .b2b-confirm-backdrop.is-open { display: flex; }
+    .b2b-confirm-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--uget-bg-surface);
+      border-radius: var(--uget-radius-xl);
+      box-shadow: var(--uget-shadow-lg);
+      padding: 26px;
+      animation: ugetAnimationIn 0.2s var(--uget-ease-gemini) both;
+    }
+
+    @media (max-width: 960px) {
+      .b2b-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .b2b-validator-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .b2b-kpi-grid, .b2b-form-grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="uget-body">
+
+  <!-- HEADER STICKY (Padrão ugetds) -->
+  <header class="uget-header">
+    <div class="uget-nav-inner">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <a href="./portal_clubes_parceiros.html" style="display:inline-flex; align-items:center; gap:10px; text-decoration:none;">
+          <svg width="84" height="31" viewBox="0 0 180 68" fill="none" aria-label="uGet">
+            <ellipse cx="78" cy="60" rx="11" ry="4" fill="#03223A" opacity="0.22"/>
+            <path d="M18 18V36C18 44 23.5 48.5 31 48.5C38.5 48.5 44 44 44 36V18H37.5V35.5C37.5 40 34.8 42.5 31 42.5C27.2 42.5 24.5 40 24.5 35.5V18H18Z" fill="#9B246D"/>
+            <path d="M76 8C60.5 8 49 19 49 33.5C49 45.2 57.5 53.8 68.5 55.6L75.5 64L82.5 55.6C94.2 53.5 102 44.6 102 33.2V28.5H77V34.8H94.8C93.6 43 86.2 49.5 76 49.5C64.2 49.5 56 42.3 56 33.5C56 23 64.5 14.5 76 14.5C83 14.5 88.5 17.4 92 22.2L97.5 18C92.8 11.7 85.2 8 76 8Z" fill="#6B2F8F"/>
+            <path d="M124.5 17.5C114.5 17.5 107.5 24.5 107.5 33.2C107.5 42.3 114.8 49 125.2 49C131.6 49 136.4 46.7 139.2 42.8L134.2 39.2C132.2 41.7 129.1 43.2 125.3 43.2C119.2 43.2 114.8 39.8 114.2 35H140.5C140.7 33.9 140.8 32.8 140.8 31.8C140.8 23.2 134.1 17.5 124.5 17.5ZM114.4 29.8C115.4 25.4 119.1 22.8 124.3 22.8C129.6 22.8 133.4 25.4 134.2 29.8H114.4Z" fill="#9B246D"/>
+            <path d="M153.5 11H147V18.5H141.5V24H147V39.2C147 45.6 150.7 48.8 157.4 48.8C159.8 48.8 162.1 48.3 163.8 47.4V41.8C162.5 42.4 160.8 42.8 159.2 42.8C155.3 42.8 153.5 41.1 153.5 37.5V24H163.5V18.5H153.5V11Z" fill="#9B246D"/>
+          </svg>
+        </a>
+        <span class="uget-badge uget-badge-navy">Portal de Clubes e Parceiros</span>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span id="b2bScopeBadge" class="uget-badge uget-badge-purple uget-mono b2b-hidden"></span>
+        <div id="ugetAccountMenuMount"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- TELA DE LOGIN DE CLUBES E PARCEIROS -->
+  <section id="b2bAuthView" class="uget-chevron-surface" style="background:var(--uget-mist); min-height:calc(100vh - 68px); padding:56px 0;">
+    <svg class="uget-chevron-right" viewBox="0 0 280 380" fill="none" aria-hidden="true" style="opacity:0.4;">
+      <polygon points="280,10 115,155 280,300 280,232 185,155 280,78" fill="#6B2F8F"/>
+      <polygon points="280,82 205,155 280,228" fill="#03223A"/>
+    </svg>
+
+    <div class="uget-container" style="position:relative; z-index:5; max-width:540px;">
+      <div class="uget-card uget-flashlight" style="padding:36px;">
+        <span class="uget-eyebrow" style="margin-bottom:10px;"><span data-uget-icon="institution" data-size="15"></span> Acesso exclusivo por perfil</span>
+        <h1 class="uget-h3" style="margin-bottom:8px;">Portal de Clubes e Parceiros</h1>
+        <p class="uget-text" style="font-size:0.88rem; margin-bottom:20px;">
+          Gerencie benefícios corporativos e de associações, valide o <strong class="uget-mono">uGet Pass</strong> no caixa e acompanhe resultados com segurança reforçada e sem expor dados pessoais dos clientes.
+        </p>
+
+        <p style="font-size:0.88rem; font-weight:600; color:var(--uget-navy); margin:0 0 12px;">
+          Selecione um clube ou parceiro para fazer login.
+        </p>
+
+        <form id="b2bLoginForm" style="display:flex; flex-direction:column; gap:16px;">
+          <div class="uget-field">
+            <label for="b2bEntitySelect" class="uget-label">Clubes e parceiros</label>
+            <select id="b2bEntitySelect" class="uget-select" required>
+              <option value="">Selecione um clube ou parceiro...</option>
+              <optgroup label="Clubes e Associações">
+                <option value="club:club-oab-ba">OAB-BA · CAAB</option>
+                <option value="club:club-abm">ABM · Associação Médica</option>
+                <option value="club:club-croba">CROBA · Odontologia</option>
+                <option value="club:club-esquadrao">Sócio Esquadrão</option>
+                <option value="club:club-atarde">Clube A Tarde+</option>
+                <option value="club:club-alpha">AlphaClub Benefícios</option>
+              </optgroup>
+              <optgroup label="Estabelecimentos Parceiros">
+                <option value="partner:ptr-drogaria-vida">Drogaria Vida Barra</option>
+                <option value="partner:ptr-cafe-origem">Café &amp; Bistrô Origem</option>
+                <option value="partner:ptr-academia-pulse">Rede Academia Pulse</option>
+                <option value="partner:ptr-livraria-atlantico">Livraria Atlântico</option>
+                <option value="partner:ptr-lab-diagnostica">Laboratório Diagnóstica</option>
+                <option value="partner:ptr-auto-prime">AutoCenter Prime Pituba</option>
+                <option value="partner:ptr-emporio-mar">Empório do Mar Gourmet</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div id="b2bCredentialsBlock" class="b2b-hidden" style="display:flex; flex-direction:column; gap:16px; animation:ugetAnimationIn 0.35s var(--uget-ease-gemini) both;">
+            <div class="uget-field">
+              <label for="b2bEmail" class="uget-label">E-mail corporativo</label>
+              <input id="b2bEmail" class="uget-input" type="email" required placeholder="seu.nome@instituicao.com.br" />
+            </div>
+            <div class="uget-field">
+              <label for="b2bPassword" class="uget-label">Senha</label>
+              <input id="b2bPassword" class="uget-input" type="password" required placeholder="Digite sua senha" />
+            </div>
+            <button type="submit" class="uget-btn uget-btn-brand" style="width:100%;">
+              <span data-uget-icon="verified" data-size="16"></span>
+              <span>Entrar no Portal</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAINEL DE GESTÃO DE CLUBES E PARCEIROS -->
+  <main id="b2bDashView" class="b2b-hidden" style="padding:36px 0 72px;">
+    <div class="uget-container">
+      <!-- Banner Superior -->
+      <div class="uget-card uget-card-navy uget-chevron-surface" style="padding:28px 32px; margin-bottom:26px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; position:relative; z-index:4;">
+          <div>
+            <span class="uget-badge" style="background:rgba(255,255,255,0.16); color:#fff; margin-bottom:10px;">
+              <span class="uget-live-dot"></span>
+              <span>Indicadores Gerais · Dados dos clientes protegidos</span>
+            </span>
+            <h2 class="uget-h3" style="color:#fff; margin:0 0 4px;">Painel de Gestão</h2>
+            <p id="b2bScopeSubtitle" style="margin:0; font-size:0.86rem; color:#CBD5E1;"></p>
+          </div>
+          <button id="b2bRefreshBtn" type="button" class="uget-btn uget-btn-soft uget-btn-sm">Atualizar Indicadores</button>
+        </div>
+      </div>
+
+      <!-- KPIs Agregados -->
+      <div class="b2b-kpi-grid">
+        <div class="uget-card uget-flashlight" style="padding:22px;">
+          <span class="uget-eyebrow" style="font-size:0.68rem;"><span data-uget-icon="discount-tag" data-size="14"></span> Convênios Ativos</span>
+          <div id="kpiActiveBenefits" class="uget-h2 uget-mono" style="margin-top:8px;">0</div>
+        </div>
+        <div class="uget-card uget-flashlight" style="padding:22px;">
+          <span class="uget-eyebrow" style="font-size:0.68rem;"><span data-uget-icon="qr-redeem" data-size="14"></span> Passes Validados</span>
+          <div id="kpiValidated" class="uget-h2 uget-mono" style="margin-top:8px;">0</div>
+        </div>
+        <div class="uget-card uget-flashlight" style="padding:22px;">
+          <span class="uget-eyebrow" style="font-size:0.68rem;"><span data-uget-icon="verified" data-size="14"></span> Nota &amp; Honra</span>
+          <div id="kpiRating" class="uget-h2 uget-mono" style="margin-top:8px;">—</div>
+        </div>
+        <div class="uget-card uget-flashlight" style="padding:22px;">
+          <span class="uget-eyebrow" style="font-size:0.68rem;"><span data-uget-icon="wallet-save" data-size="14"></span> Economia Gerada</span>
+          <div id="kpiSavings" class="uget-h2 uget-mono" style="margin-top:8px;">R$ 0</div>
+        </div>
+      </div>
+
+      <!-- Validador de Caixa (Layout equilibrado em largura total) -->
+      <div class="uget-card uget-flashlight" style="padding:28px; margin-bottom:28px;">
+        <div class="b2b-validator-grid">
+          <div>
+            <span class="uget-eyebrow" style="margin-bottom:8px;"><span data-uget-icon="qr-redeem" data-size="15"></span> Validador de Caixa com Segurança Reforçada</span>
+            <h3 class="uget-h4" style="margin-bottom:14px;">Validar uGet Pass do Cliente</h3>
+            <form id="b2bValidateForm" style="display:flex; flex-direction:column; gap:14px;">
+              <div class="uget-field">
+                <label for="signedCodeInput" class="uget-label">Código do QR Code</label>
+                <input id="signedCodeInput" class="uget-input uget-mono" type="text" placeholder="UGET.eyJ1aWQi..." required />
+              </div>
+              <button type="submit" class="uget-btn-beam" style="width:100%;">
+                <span class="uget-btn-beam-orbit"></span>
+                <span class="uget-btn-beam-inner" style="width:100%; justify-content:center;">
+                  <span class="uget-btn-beam-shimmer"></span>
+                  <span data-uget-icon="verified" data-size="17"></span>
+                  <span>Validar Desconto no Caixa</span>
+                </span>
+              </button>
+            </form>
+          </div>
+          <div>
+            <div id="validateResultBox">
+              <div class="uget-alert uget-alert-geo" style="padding:18px;">
+                <span data-uget-icon="verified" data-size="20"></span>
+                <div>
+                  <strong style="display:block; font-size:0.9rem; margin-bottom:4px;">Conferência instantânea no atendimento</strong>
+                  <span style="font-size:0.82rem;">Leia ou cole o código exibido na carteirinha do cliente para confirmar a validade do desconto na hora, com segurança reforçada.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabela de Convênios Cadastrados + Botão "Novo convênio" -->
+      <div class="uget-card" style="padding:26px; overflow-x:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+          <h3 class="uget-h4" style="margin:0;">Seus Convênios Cadastrados</h3>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span class="uget-badge uget-badge-purple uget-mono" id="benefitsTableCount">0 itens</span>
+            <button id="openNewBenefitBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">
+              <span data-uget-icon="plus" data-size="15"></span>
+              <span>Criar novo convênio</span>
+            </button>
+          </div>
+        </div>
+        <table class="b2b-table">
+          <thead>
+            <tr>
+              <th>Parceiro / Oferta</th>
+              <th>Clube</th>
+              <th>Desconto</th>
+              <th>Status</th>
+              <th style="width:72px; text-align:right;">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="b2bBenefitsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- MENU DROPDOWN FLUTUANTE DE AÇÕES DA LINHA (3 PONTINHOS) -->
+  <div id="b2bRowActionMenu" class="b2b-row-menu" role="menu" aria-label="Ações do convênio"></div>
+
+  <!-- MODAL MULTI-STEP DE CONVÊNIO & BENEFICIÁRIOS -->
+  <div id="benefitWizardModal" class="b2b-wizard-backdrop" role="dialog" aria-modal="true" aria-labelledby="wizardModalTitle">
+    <div class="b2b-wizard-sheet">
+      <div class="uget-chevron-surface" style="background:var(--uget-gradient-navy); color:#fff; padding:22px 28px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+          <div>
+            <span class="uget-mono" style="font-size:0.7rem; color:#D8B4FE;">GESTÃO DE CONVÊNIOS</span>
+            <h3 id="wizardModalTitle" class="uget-h4" style="color:#fff; margin:4px 0 0;">Novo convênio</h3>
+          </div>
+          <button id="wizardCloseBtn" type="button" class="uget-btn uget-btn-sm" style="background:rgba(255,255,255,0.16); color:#fff; height:32px; padding:0 12px;">Fechar</button>
+        </div>
+
+        <div class="b2b-stepper" role="tablist" aria-label="Etapas do cadastro de convênio">
+          <button id="wizardStep1Pill" type="button" class="b2b-step-pill is-active" role="tab" aria-selected="true">
+            <span>1. Dados do Convênio</span>
+          </button>
+          <span style="color:rgba(255,255,255,0.45);">→</span>
+          <button id="wizardStep2Pill" type="button" class="b2b-step-pill" role="tab" aria-selected="false">
+            <span>2. Cadastro de Beneficiários</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="b2b-wizard-body">
+        <!-- STEP 1: DADOS DO CONVÊNIO -->
+        <div id="wizardStep1Panel">
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="b2b-form-grid-2">
+              <div class="uget-field">
+                <label for="wizClubSelect" class="uget-label">Clube</label>
+                <select id="wizClubSelect" class="uget-select" required></select>
+              </div>
+              <div class="uget-field">
+                <label for="wizPartnerSelect" class="uget-label">Parceiro</label>
+                <select id="wizPartnerSelect" class="uget-select" required></select>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1.4fr 0.6fr; gap:12px;">
+              <div class="uget-field">
+                <label for="wizTitleInput" class="uget-label">Título da Oferta</label>
+                <input id="wizTitleInput" class="uget-input" type="text" placeholder="Ex.: Consulta Preventiva Especial" required />
+              </div>
+              <div class="uget-field">
+                <label for="wizDiscountInput" class="uget-label">Desconto</label>
+                <input id="wizDiscountInput" class="uget-input" type="text" placeholder="25% OFF" required />
+              </div>
+            </div>
+            <div class="uget-field">
+              <label for="wizRulesInput" class="uget-label">Regras de Uso</label>
+              <input id="wizRulesInput" class="uget-input" type="text" placeholder="Apresente o uGet Pass no atendimento." required />
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2: CADASTRO DE BENEFICIÁRIOS -->
+        <div id="wizardStep2Panel" class="b2b-hidden">
+          <!-- Accordion inicialmente fechado -->
+          <div id="beneficiaryAccordion" class="b2b-accordion">
+            <button id="beneficiaryAccordionTrigger" type="button" class="b2b-accordion-trigger" aria-expanded="false">
+              <span>Novo beneficiário</span>
+              <span class="b2b-accordion-chevron">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+            </button>
+
+            <div class="b2b-accordion-panel">
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <div class="b2b-form-grid-2">
+                  <div class="uget-field">
+                    <label for="bnfNameInput" class="uget-label">Nome completo</label>
+                    <input id="bnfNameInput" class="uget-input" type="text" placeholder="Ex.: Ana Paula Souza" />
+                  </div>
+                  <div class="uget-field">
+                    <label for="bnfBirthInput" class="uget-label">Data de nascimento</label>
+                    <input id="bnfBirthInput" class="uget-input" type="date" />
+                  </div>
+                </div>
+
+                <div class="b2b-form-grid-2">
+                  <div class="uget-field">
+                    <label for="bnfCpfInput" class="uget-label">CPF</label>
+                    <input id="bnfCpfInput" class="uget-input uget-mono" type="text" maxlength="14" placeholder="000.000.000-00" />
+                  </div>
+                  <div class="uget-field">
+                    <label for="bnfPhoneInput" class="uget-label">Telefone</label>
+                    <input id="bnfPhoneInput" class="uget-input" type="tel" maxlength="15" placeholder="(71) 99999-0000" />
+                  </div>
+                </div>
+
+                <div class="uget-field">
+                  <label for="bnfAddressInput" class="uget-label">Endereço</label>
+                  <input id="bnfAddressInput" class="uget-input" type="text" placeholder="Rua, número, bairro, cidade" />
+                </div>
+
+                <div class="b2b-form-grid-2">
+                  <div class="uget-field">
+                    <label for="bnfEmailInput" class="uget-label">E-mail</label>
+                    <input id="bnfEmailInput" class="uget-input" type="email" placeholder="beneficiario@email.com" />
+                  </div>
+                  <div class="uget-field">
+                    <label for="bnfPasswordInput" class="uget-label"><span id="bnfPasswordLabel">Senha</span></label>
+                    <input id="bnfPasswordInput" class="uget-input" type="password" placeholder="Mínimo 6 caracteres" />
+                  </div>
+                </div>
+
+                <div id="bnfRegisteredAtWrap" class="uget-field b2b-hidden">
+                  <label for="bnfRegisteredAtInput" class="uget-label">Data de cadastro</label>
+                  <input id="bnfRegisteredAtInput" class="uget-input" type="text" readonly disabled style="background:var(--uget-bg-subtle); color:var(--uget-ink-muted);" />
+                </div>
+
+                <!-- Botões do Accordion (Criar vs Editar) -->
+                <div id="bnfCreateActions" style="display:flex; justify-content:flex-end; margin-top:4px;">
+                  <button id="bnfAddBtn" type="button" class="uget-btn uget-btn-navy uget-btn-sm">Adicionar beneficiário</button>
+                </div>
+                <div id="bnfEditActions" class="b2b-hidden" style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                  <button id="bnfCancelEditBtn" type="button" class="uget-btn uget-btn-outline uget-btn-sm">Cancelar</button>
+                  <button id="bnfSaveEditBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">Salvar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lista de Beneficiários Adicionados -->
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong style="font-size:0.88rem; color:var(--uget-navy);">Beneficiários vinculados</strong>
+              <span id="bnfListCount" class="uget-badge uget-badge-purple uget-mono" style="font-size:0.72rem;">0 cadastrados</span>
+            </div>
+
+            <div id="bnfEmptyState" class="uget-alert" style="justify-content:center; padding:22px; text-align:center; color:var(--uget-ink-muted); font-size:0.84rem;">
+              Nenhum beneficiário adicionado ainda. Clique em "Novo beneficiário" acima para cadastrar.
+            </div>
+
+            <div id="bnfTableWrap" class="b2b-hidden" style="overflow-x:auto; border:1px solid var(--uget-border-subtle); border-radius:var(--uget-radius-md);">
+              <table class="b2b-table">
+                <thead>
+                  <tr>
+                    <th>Nome</th>
+                    <th>Telefone</th>
+                    <th>E-mail</th>
+                    <th>Data de cadastro</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="bnfTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rodapé do Step 1 -->
+      <div id="wizardFooterStep1" class="b2b-wizard-footer">
+        <button id="wizardCancel1Btn" type="button" class="uget-btn uget-btn-outline uget-btn-sm">Cancelar</button>
+        <button id="wizardNextBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">Prosseguir</button>
+      </div>
+
+      <!-- Rodapé do Step 2 -->
+      <div id="wizardFooterStep2" class="b2b-wizard-footer b2b-hidden">
+        <button id="wizardCancel2Btn" type="button" class="uget-btn uget-btn-outline uget-btn-sm">Cancelar</button>
+        <button id="wizardSubmitBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">Adicionar convênio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIALOG DE CONFIRMAÇÃO SOBREPOSTO -->
+  <div id="b2bConfirmModal" class="b2b-confirm-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="b2bConfirmMessage">
+    <div class="b2b-confirm-card">
+      <h4 class="uget-h4" style="margin:0 0 10px; font-size:1.05rem;">Confirmação</h4>
+      <p id="b2bConfirmMessage" class="uget-text" style="font-size:0.9rem; margin-bottom:22px;"></p>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="b2bConfirmNoBtn" type="button" class="uget-btn uget-btn-outline uget-btn-sm">Não</button>
+        <button id="b2bConfirmYesBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">Sim</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../ugetds/ugetds.js"></script>
+  <script src="./account-menu.js"></script>
+  <script src="./b2b.js"></script>
+</body>
+</html>

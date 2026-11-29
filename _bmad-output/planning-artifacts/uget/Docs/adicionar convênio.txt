@@ -1,0 +1,26 @@
+Na listagem de convênios do portal Clubes e parceiros, ao lado do 
+indicador de quantidade de convênios, adicione um botão "Novo convênio".
+
+Quando o usuário clicar no botão "Novo convênio" deve ser aberto um modal
+multi step iniciando com o campos de cadastro de novo convêio presentes
+no card "Gestão de Convênio" juntamente com os botões(Cancelar e prosseguir).
+
+Quando o usuário clicar no botão prosseguir, dentro do mesmo modal
+o usuário deve seguir para um segundo step de cadastro de beneficiários
+onde pode ser adicionado um ou mais beneficiários.
+O Step de Cadastro de beneficiários deve apresentar um accordion inicialmente fechado com o label"Novo beneficiário". 
+Quando o usuário clicar neste accordion, serão abertos os campos de cadastro de beneficiário serão "Nome completo, 
+Data de nascimento, CPF, Endereço, Contatos(Telefone e e-mail), senha e um botão Adicionar beneficiário".
+Quando cada beneficiário for adicionado, os mesmos deverão aparecer numa lista abaixo do accordion.Essa lista
+deve conter as colunas "Nome, telefone, e-mail, data de cadastro e botões(Editar e excluir)"
+Quando o usuário clicar no botão editar, o accordion deve ser aberto com os dados já preenchidos, data de cadastro(somente leitura) e os botõe(Cancelar e Salvar).
+Quando o usuário clicar no botão excluir, deve ser aberto um dialog perguntando "Deseja seguir com a exclusão deste beneficiário?"
+junto com os botões Não e Sim.
+Depois que o usuário adicionar todos os beneficiários que quiser, ele pode clicar nos botões(Cancelar ou Adicionar convênio).
+presente no rodapé do modal.
+
+Quando o usuário clicar em adicionar convênio, deve aparecer um toast de confirmação de inclusão com a frase"Convênio adicionado com sucesso".
+
+Na coluna de ações da listagem de convênios adicione, adicione um botão com ícone de 3 pontinhos verticais.
+quando o usuári clicar no botão com 3 pontinhos, mostre as opções "Editar, excluir e pausar(quando convênio
+estiver ativo)" e reativar(quando o convênio estiver inativo).   

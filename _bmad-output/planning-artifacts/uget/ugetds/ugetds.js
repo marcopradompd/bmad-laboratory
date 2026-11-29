@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
 
-  /* 16 Ícones Vetoriais Autorais do uGet (Traço geométrico 2px rounded) */
+  /* 30 Ícones Vetoriais Autorais do uGet (Traço geométrico 2px rounded) */
   const UGET_ICONS = {
     'pin-uget': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.2-6.5-10.5a6.5 6.5 0 1 1 13 0c0 5.3-6.5 10.5-6.5 10.5Z"/><path d="M12 10.5h3.2"/></svg>',
     'geo-radar': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 12l5.5-5.5"/></svg>',
@@ -23,7 +23,21 @@
     'search': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
     'filter': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
     'arrow-right': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>',
-    'chevron-brand': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 5l7 7-7 7"/></svg>'
+    'chevron-brand': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 5l7 7-7 7"/></svg>',
+    'check': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    'check-circle': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>',
+    'alert-triangle': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.6 17.3A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.7L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+    'x-circle': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>',
+    'more-vertical': '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+    'chevron-down': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+    'edit': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    'trash': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+    'user': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>',
+    'lock': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg>',
+    'shield': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8.5 8 9.5 4.5-1 8-4.5 8-9.5V6l-8-3Z"/></svg>',
+    'logout': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
+    'grid-apps': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="15" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/></svg>',
+    'plus': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
   };
 
   const UgetDS = {
@@ -37,6 +51,7 @@
       this.initTiltCards();
       this.initDecks();
       this.initTabs();
+      this.initAccordions();
       this.initCopyTokens();
     },
 
@@ -196,8 +211,41 @@
       });
     },
 
-    /* Smart Geo Notification Toast (Conceito Principal uGet) */
-    geoNotify({ title, message, badge = '120m de você', discount = '20% OFF' }) {
+    /* Accordion Oficial ugetds ([data-uget-accordion]) */
+    initAccordions(rootEl = document) {
+      rootEl.querySelectorAll('[data-uget-accordion]').forEach((acc) => {
+        if (acc.__ugetAccordion) return;
+        acc.__ugetAccordion = true;
+        const trigger = acc.querySelector('.uget-accordion-trigger');
+        if (!trigger) return;
+        trigger.addEventListener('click', () => {
+          const open = !acc.classList.contains('is-open');
+          acc.classList.toggle('is-open', open);
+          trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      });
+    },
+
+    /* Toast Semântico (success | warning | error | geo) */
+    toast({ variant = 'success', title, message = '', badge = '' }) {
+      const defaults = {
+        success: { badge: 'Sucesso', discount: 'OK' },
+        warning: { badge: 'Atenção', discount: 'AVISO' },
+        error: { badge: 'Erro', discount: 'FALHA' },
+        geo: { badge: 'Por perto', discount: 'UGET' }
+      };
+      const d = defaults[variant] || defaults.geo;
+      return this.geoNotify({
+        title,
+        message,
+        badge: badge || d.badge,
+        discount: d.discount,
+        variant
+      });
+    },
+
+    /* Smart Geo & Semantic Toast Stack (success | warning | error | geo) */
+    geoNotify({ title, message = '', badge = '120m de você', discount = '20% OFF', variant = 'geo' }) {
       let stack = document.getElementById('ugetToastStack');
       if (!stack) {
         stack = document.createElement('div');
@@ -206,19 +254,28 @@
         document.body.appendChild(stack);
       }
 
+      const variantConfig = {
+        success: { cls: 'is-success', icon: UGET_ICONS['check-circle'], pillBg: 'rgba(255,255,255,0.2)', badgeColor: '#A7F3D0' },
+        warning: { cls: 'is-warning', icon: UGET_ICONS['alert-triangle'], pillBg: 'rgba(255,255,255,0.2)', badgeColor: '#FDE68A' },
+        error: { cls: 'is-error', icon: UGET_ICONS['x-circle'], pillBg: 'rgba(255,255,255,0.2)', badgeColor: '#FECACA' },
+        geo: { cls: '', icon: UGET_ICONS['pin-uget'], pillBg: '#9B246D', badgeColor: '#D8B4FE' }
+      };
+      const cfg = variantConfig[variant] || variantConfig.geo;
+
       const toast = document.createElement('div');
-      toast.className = 'uget-geo-toast';
+      toast.className = `uget-geo-toast${cfg.cls ? ' ' + cfg.cls : ''}`;
+      toast.setAttribute('role', variant === 'error' ? 'alert' : 'status');
       toast.innerHTML = `
-        <div style="width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,#6B2F8F,#9B246D); display:flex; align-items:center; justify-content:center; flex-shrink:0; color:#fff;">
-          ${UGET_ICONS['pin-uget']}
+        <div class="uget-toast-icon-box">
+          ${cfg.icon}
         </div>
         <div style="flex:1; min-width:0;">
           <div style="display:flex; align-items:center; gap:8px; margin-bottom:3px; flex-wrap:wrap;">
-            <span style="font-size:0.72rem; font-family:var(--uget-font-mono); color:#D8B4FE; font-weight:600;">${badge}</span>
-            <span style="font-size:0.68rem; padding:2px 8px; border-radius:999px; background:#9B246D; color:#fff; font-weight:700;">${discount}</span>
+            <span style="font-size:0.72rem; font-family:var(--uget-font-mono); color:${cfg.badgeColor}; font-weight:600;">${badge}</span>
+            ${discount ? `<span style="font-size:0.68rem; padding:2px 8px; border-radius:999px; background:${cfg.pillBg}; color:#fff; font-weight:700;">${discount}</span>` : ''}
           </div>
-          <div style="font-family:var(--uget-font-display); font-weight:700; font-size:0.88rem; margin-bottom:2px;">${title}</div>
-          <div style="font-size:0.78rem; color:#CBD5E1; line-height:1.45;">${message}</div>
+          <div style="font-family:var(--uget-font-display); font-weight:700; font-size:0.9rem; margin-bottom:2px;">${title}</div>
+          ${message ? `<div style="font-size:0.78rem; color:rgba(255,255,255,0.88); line-height:1.45;">${message}</div>` : ''}
         </div>
       `;
       const svg = toast.querySelector('svg');

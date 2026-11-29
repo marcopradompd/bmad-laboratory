@@ -233,13 +233,15 @@
 
         <button id="simulatePushBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">
           <span data-uget-icon="bell-smart" data-size="16"></span>
-          <span>Simular Alerta Push</span>
+          <span>Testar Alerta Perto de Mim</span>
         </button>
+
+        <div id="ugetAccountMenuMount"></div>
       </div>
     </div>
   </header>
 
-  <!-- SUBNAV: T01 EXPLORAR · T04 UGET PASS 3D · T05 RAIO & CENTRAL LGPD -->
+  <!-- SUBNAV -->
   <div class="app-subnav">
     <div class="uget-container" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
       <div class="app-tab-bar" role="tablist">
@@ -253,19 +255,13 @@
         </button>
         <button type="button" class="app-tab-btn" data-view-tab="viewPrivacy">
           <span data-uget-icon="verified" data-size="15"></span>
-          <span>Raio &amp; Central LGPD</span>
+          <span>Alertas &amp; Privacidade</span>
         </button>
       </div>
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span id="offlineStatusPill" class="uget-badge uget-badge-success uget-mono" style="font-size:0.72rem;">
-          <span class="uget-live-dot"></span>
-          <span>Pass Offline Sincronizado</span>
-        </span>
-        <a href="./b2b.html" class="uget-btn uget-btn-outline uget-btn-sm">
-          <span data-uget-icon="institution" data-size="14"></span>
-          <span>Portal B2B</span>
-        </a>
-      </div>
+      <span id="offlineStatusPill" class="uget-badge uget-badge-success uget-mono" style="font-size:0.72rem;">
+        <span class="uget-live-dot"></span>
+        <span>Carteirinha pronta sem internet</span>
+      </span>
     </div>
   </div>
 
@@ -322,7 +318,7 @@
     <section style="padding:36px 0 12px;">
       <div class="uget-container">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
-          <span class="uget-eyebrow"><span data-uget-icon="institution" data-size="15"></span> Meus Clubes &amp; Associações Ativas (RN-01)</span>
+          <span class="uget-eyebrow"><span data-uget-icon="institution" data-size="15"></span> Meus Clubes e Associações</span>
           <span id="activeClubsCount" class="uget-mono" style="font-size:0.75rem; color:var(--uget-ink-muted);"></span>
         </div>
         <div id="clubsGrid" class="app-clubs-grid" style="margin-bottom:28px;"></div>
@@ -352,10 +348,10 @@
     <div class="uget-container" style="position:relative; z-index:5;">
       <div class="pass-layout">
         <div>
-          <span class="uget-eyebrow" style="margin-bottom:10px;"><span data-uget-icon="qr-redeem" data-size="15"></span> Carteirinha Digital Offline-First</span>
+          <span class="uget-eyebrow" style="margin-bottom:10px;"><span data-uget-icon="qr-redeem" data-size="15"></span> Carteirinha Digital</span>
           <h2 class="uget-h2" style="margin-bottom:12px;">Seu <span class="uget-gradient-text">uGet Pass 3D</span></h2>
           <p class="uget-text" style="margin-bottom:24px;">
-            Apresente no caixa do estabelecimento parceiro mesmo sem sinal de internet. Passe o cursor ou incline o celular para o efeito 3D — QR Code assinado via HMAC-SHA256.
+            Apresente no caixa do estabelecimento parceiro mesmo sem sinal de internet. Passe o cursor ou incline o celular para o efeito 3D — seu QR Code conta com segurança reforçada.
           </p>
 
           <!-- Cartão 3D Oficial do ugetds (.uget-tilt-wrap > .uget-member-card[data-uget-tilt]) -->
@@ -375,7 +371,7 @@
 
               <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:10px; border-top:1px solid rgba(255,255,255,0.16); padding-top:12px; position:relative; z-index:4;">
                 <div id="passClubsPills" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
-                <span id="passValidUntil" class="uget-mono" style="font-size:0.7rem; color:#CBD5E1;">Cache offline: 24h</span>
+                <span id="passValidUntil" class="uget-mono" style="font-size:0.7rem; color:#CBD5E1;">Pronta sem internet por 24h</span>
               </div>
             </div>
           </div>
@@ -385,7 +381,7 @@
           <span class="uget-eyebrow" style="margin-bottom:8px;"><span data-uget-icon="wallet-save" data-size="15"></span> Economia &amp; Qualidade</span>
           <h3 class="uget-h4" style="margin-bottom:10px;">Histórico de Uso &amp; Avaliações</h3>
           <p class="uget-text" style="font-size:0.86rem; margin-bottom:20px;">
-            Cada vez que você utiliza o uGet Pass, uma micro-pesquisa rápida ajuda a manter todos os parceiros honrando 100% dos descontos.
+            Cada vez que você utiliza o uGet Pass, uma avaliação rápida ajuda a garantir que todos os parceiros continuem oferecendo os descontos combinados.
           </p>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:22px;">
             <div style="background:var(--uget-purple-soft); border-radius:var(--uget-radius-lg); padding:18px;">
@@ -400,7 +396,7 @@
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button id="refreshOfflinePassBtn" type="button" class="uget-btn uget-btn-soft uget-btn-sm">
               <span data-uget-icon="qr-redeem" data-size="15"></span>
-              <span>Atualizar Cache Offline</span>
+              <span>Atualizar Carteirinha</span>
             </button>
             <button id="openDemoSurveyBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">
               <span data-uget-icon="discount-tag" data-size="15"></span>
@@ -412,12 +408,12 @@
     </div>
   </section>
 
-  <!-- VIEW 3: SLIDER DE RAIO, NÃO PERTURBE & CENTRAL LGPD (T05) -->
+  <!-- VIEW 3: ALERTAS & PRIVACIDADE -->
   <section id="viewPrivacy" class="app-view" style="padding:48px 0 76px;">
     <div class="uget-container privacy-grid">
       <div class="uget-card uget-flashlight" style="padding:30px;">
-        <span class="uget-eyebrow" style="margin-bottom:8px;"><span data-uget-icon="geo-radar" data-size="15"></span> Preferências de Geofencing</span>
-        <h3 class="uget-h4" style="margin-bottom:18px;">Raio de Alerta &amp; Não Perturbe (DND)</h3>
+        <span class="uget-eyebrow" style="margin-bottom:8px;"><span data-uget-icon="geo-radar" data-size="15"></span> Alertas de Proximidade</span>
+        <h3 class="uget-h4" style="margin-bottom:18px;">Distância dos Alertas e Horário de Silêncio</h3>
 
         <div class="uget-field" style="margin-bottom:22px;">
           <div class="uget-label">
@@ -460,16 +456,16 @@
       </div>
 
       <div class="uget-card uget-flashlight" style="padding:30px;">
-        <span class="uget-eyebrow" style="margin-bottom:8px;"><span data-uget-icon="verified" data-size="15"></span> Privacidade &amp; Conformidade LGPD</span>
-        <h3 class="uget-h4" style="margin-bottom:6px;">Central de Consentimentos</h3>
+        <span class="uget-eyebrow" style="margin-bottom:8px;"><span data-uget-icon="verified" data-size="15"></span> Seus dados estão protegidos</span>
+        <h3 class="uget-h4" style="margin-bottom:6px;">Controle de Privacidade</h3>
         <p class="uget-text" style="font-size:0.84rem; margin-bottom:14px;">
-          Controle exatamente quais dados o uGet pode processar. Você pode revogar, exportar ou anonimizar sua conta a qualquer momento.
+          Você decide o que deseja compartilhar com o uGet. Seus dados contam com segurança reforçada e podem ser baixados ou apagados quando você quiser.
         </p>
 
         <div class="lgpd-row">
           <div>
-            <strong style="display:block; font-size:0.88rem;">Geolocalização (GPS)</strong>
-            <span style="font-size:0.76rem; color:var(--uget-ink-muted);">Necessário para alertas de proximidade (sem salvar histórico).</span>
+            <strong style="display:block; font-size:0.88rem;">Localização (GPS)</strong>
+            <span style="font-size:0.76rem; color:var(--uget-ink-muted);">Usada só para avisar descontos perto de você, sem guardar seu histórico de caminhos.</span>
           </div>
           <label class="uget-switch">
             <input id="consentGpsToggle" type="checkbox" checked />
@@ -478,8 +474,8 @@
         </div>
         <div class="lgpd-row">
           <div>
-            <strong style="display:block; font-size:0.88rem;">Push Notifications HA</strong>
-            <span style="font-size:0.76rem; color:var(--uget-ink-muted);">Receber avisos de convênios ativos no seu raio.</span>
+            <strong style="display:block; font-size:0.88rem;">Avisos de Benefícios Próximos</strong>
+            <span style="font-size:0.76rem; color:var(--uget-ink-muted);">Receba notificações quando passar perto de um parceiro com desconto ativo.</span>
           </div>
           <label class="uget-switch">
             <input id="consentPushToggle" type="checkbox" checked />
@@ -488,8 +484,8 @@
         </div>
         <div class="lgpd-row" style="border-bottom:none;">
           <div>
-            <strong style="display:block; font-size:0.88rem;">Micro-pesquisa Pós-Visita</strong>
-            <span style="font-size:0.76rem; color:var(--uget-ink-muted);">Avaliação rápida de 1 clique para monitorar qualidade dos parceiros.</span>
+            <strong style="display:block; font-size:0.88rem;">Avaliação Rápida da Visita</strong>
+            <span style="font-size:0.76rem; color:var(--uget-ink-muted);">Conte em 1 clique como foi seu atendimento para manter a qualidade dos parceiros.</span>
           </div>
           <label class="uget-switch">
             <input id="consentSurveysToggle" type="checkbox" checked />
@@ -500,10 +496,10 @@
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;">
           <button id="exportLgpdBtn" type="button" class="uget-btn uget-btn-soft uget-btn-sm">
             <span data-uget-icon="arrow-right" data-size="15"></span>
-            <span>Exportar Dados (JSON)</span>
+            <span>Baixar Meus Dados</span>
           </button>
           <button id="anonymizeLgpdBtn" type="button" class="uget-btn uget-btn-outline uget-btn-sm" style="color:var(--uget-error-ink); border-color:var(--uget-error-border);">
-            <span>Anonimizar Conta</span>
+            <span>Apagar Meus Dados</span>
           </button>
         </div>
       </div>
@@ -565,7 +561,7 @@
     <div class="detail-sheet" style="max-width:460px;">
       <div class="uget-chevron-surface" style="background:var(--uget-gradient-brand); color:#fff; padding:22px 26px; display:flex; justify-content:space-between; align-items:center;">
         <div>
-          <span class="uget-mono" style="font-size:0.72rem; opacity:0.88;">MICRO-PESQUISA PÓS-VISITA</span>
+          <span class="uget-mono" style="font-size:0.72rem; opacity:0.88;">AVALIAÇÃO RÁPIDA</span>
           <h3 id="surveyTitle" class="uget-h4" style="color:#fff; margin-top:4px;">Como foi seu atendimento?</h3>
         </div>
         <button id="closeSurveyBtn" type="button" class="uget-btn uget-btn-sm" style="background:rgba(255,255,255,0.18); color:#fff; height:32px; padding:0 12px;">Fechar</button>
@@ -609,6 +605,7 @@
   </div>
 
   <script src="../../ugetds/ugetds.js"></script>
+  <script src="./account-menu.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

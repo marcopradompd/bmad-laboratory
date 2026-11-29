@@ -9,11 +9,88 @@ import crypto from 'node:crypto';
 import { catalogStore } from '../repositories/catalogStore.ts';
 import { passStore } from '../repositories/passStore.ts';
 import { assertTenantAccess, hasPermission } from '../security/rbac.ts';
-import { sanitizeText } from '../security/owaspGuard.ts';
+import { decryptPii, encryptPii, hashPassword } from '../security/cryptoService.ts';
+import { isValidEmail, sanitizeCpf, sanitizeText } from '../security/owaspGuard.ts';
 import { verifyAndValidatePassCode } from './passSurveyService.ts';
 import { recordAudit } from './auditService.ts';
 import { ROLES, type AccessTokenPayload } from '../types/security.ts';
-import type { BenefitRecord } from '../types/catalog.ts';
+import type {
+  BenefitBeneficiaryInput,
+  BenefitBeneficiaryRecord,
+  BenefitBeneficiaryView,
+  BenefitRecord
+} from '../types/catalog.ts';
+
+function formatCpfMasked(digits: string): string {
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9, 11)}`;
+}
+
+function decryptBeneficiaryView(rec: BenefitBeneficiaryRecord): BenefitBeneficiaryView {
+  return {
+    id: rec.id,
+    name: decryptPii(rec.nameEncrypted),
+    birthDate: decryptPii(rec.birthDateEncrypted),
+    cpf: decryptPii(rec.cpfEncrypted),
+    address: decryptPii(rec.addressEncrypted),
+    phone: decryptPii(rec.phoneEncrypted),
+    email: decryptPii(rec.emailEncrypted),
+    registeredAt: rec.registeredAt
+  };
+}
+
+async function buildEncryptedBeneficiaries(
+  benefitId: string,
+  inputs: BenefitBeneficiaryInput[],
+  existingRecords: BenefitBeneficiaryRecord[]
+): Promise<BenefitBeneficiaryRecord[]> {
+  const existingById = new Map(existingRecords.map((r) => [r.id, r]));
+  const result: BenefitBeneficiaryRecord[] = [];
+  const nowIso = new Date().toISOString();
+
+  for (const item of inputs) {
+    const name = sanitizeText(item.name, 100);
+    const birthDate = sanitizeText(item.birthDate, 20);
+    const cpfDigits = sanitizeCpf(item.cpf);
+    const address = sanitizeText(item.address, 180);
+    const phone = sanitizeText(item.phone, 28);
+    const email = sanitizeText(item.email, 254).toLowerCase();
+    const prev = item.id ? existingById.get(item.id) : undefined;
+
+    if (name.length < 2) throw new Error('VALIDATION:Nome completo do beneficiário é obrigatório.');
+    if (!birthDate) throw new Error('VALIDATION:Data de nascimento do beneficiário é obrigatória.');
+    if (!cpfDigits) throw new Error('VALIDATION:CPF do beneficiário inválido (informe 11 dígitos).');
+    if (address.length < 4) throw new Error('VALIDATION:Endereço do beneficiário é obrigatório.');
+    if (phone.length < 8) throw new Error('VALIDATION:Telefone do beneficiário é obrigatório.');
+    if (!isValidEmail(email)) throw new Error('VALIDATION:E-mail do beneficiário inválido.');
+
+    let passwordHash = prev?.passwordHash || '';
+    const rawPass = typeof item.password === 'string' ? item.password : '';
+    if (rawPass.length > 0) {
+      if (rawPass.length < 6) {
+        throw new Error('VALIDATION:Senha do beneficiário deve ter ao menos 6 caracteres.');
+      }
+      passwordHash = await hashPassword(rawPass);
+    } else if (!prev) {
+      throw new Error('VALIDATION:Senha é obrigatória ao cadastrar novo beneficiário.');
+    }
+
+    result.push({
+      id: prev ? prev.id : `bnf-${crypto.randomBytes(4).toString('hex')}`,
+      benefitId,
+      nameEncrypted: encryptPii(name),
+      birthDateEncrypted: encryptPii(birthDate),
+      cpfEncrypted: encryptPii(formatCpfMasked(cpfDigits)),
+      addressEncrypted: encryptPii(address),
+      phoneEncrypted: encryptPii(phone),
+      emailEncrypted: encryptPii(email),
+      passwordHash,
+      registeredAt: prev ? prev.registeredAt : (item.registeredAt || nowIso),
+      updatedAt: nowIso
+    });
+  }
+
+  return result;
+}
 
 function isB2bActor(actor: AccessTokenPayload): boolean {
   return (
@@ -39,7 +116,8 @@ export function listTenantScopedBenefits(actor: AccessTokenPayload) {
   return filtered.map((b) => ({
     ...b,
     clubName: catalogStore.getClubById(b.clubId)?.name || b.clubId,
-    partnerName: catalogStore.getPartnerById(b.partnerId)?.name || b.partnerId
+    partnerName: catalogStore.getPartnerById(b.partnerId)?.name || b.partnerId,
+    beneficiariesCount: catalogStore.listBenefitBeneficiaries(b.id).length
   }));
 }
 
@@ -98,7 +176,7 @@ export function getTenantDashboard(actor: AccessTokenPayload) {
   };
 }
 
-export function createTenantBenefit(
+export async function createTenantBenefit(
   actor: AccessTokenPayload,
   input: {
     clubId: string;
@@ -109,9 +187,10 @@ export function createTenantBenefit(
     validFromHour?: number;
     validToHour?: number;
     isVip?: boolean;
+    beneficiaries?: BenefitBeneficiaryInput[];
   },
   ctx: { ip: string; correlationId: string }
-): BenefitRecord {
+): Promise<{ benefit: BenefitRecord; beneficiariesCount: number }> {
   const canManageClub = hasPermission(actor.role, 'club:manage_own');
   const canManagePartner = hasPermission(actor.role, 'partner:manage_own');
   if (!canManageClub && !canManagePartner) {
@@ -141,9 +220,16 @@ export function createTenantBenefit(
   const fromH = Math.max(0, Math.min(23, Number(input.validFromHour ?? 8)));
   const toH = Math.max(0, Math.min(23, Number(input.validToHour ?? 20)));
   const pad = (n: number) => String(n).padStart(2, '0');
+  const benefitId = `ben-${crypto.randomBytes(4).toString('hex')}`;
+
+  const rawBeneficiaries = Array.isArray(input.beneficiaries) ? input.beneficiaries : [];
+  const encryptedBeneficiaries =
+    rawBeneficiaries.length > 0
+      ? await buildEncryptedBeneficiaries(benefitId, rawBeneficiaries, [])
+      : [];
 
   const created = catalogStore.createBenefit({
-    id: `ben-${crypto.randomBytes(4).toString('hex')}`,
+    id: benefitId,
     clubId,
     partnerId,
     title,
@@ -156,6 +242,10 @@ export function createTenantBenefit(
     isActive: true
   });
 
+  if (encryptedBeneficiaries.length > 0) {
+    catalogStore.replaceBenefitBeneficiaries(created.id, encryptedBeneficiaries);
+  }
+
   recordAudit({
     correlationId: ctx.correlationId,
     actorId: actor.sub,
@@ -164,10 +254,122 @@ export function createTenantBenefit(
     resource: `benefit:${created.id}`,
     status: 'SUCCESS',
     ip: ctx.ip,
-    metadata: { clubId, partnerId }
+    metadata: { clubId, partnerId, beneficiariesCount: encryptedBeneficiaries.length }
   });
 
-  return created;
+  return { benefit: created, beneficiariesCount: encryptedBeneficiaries.length };
+}
+
+function assertBenefitOwnership(actor: AccessTokenPayload, existing: BenefitRecord): void {
+  if (actor.role === ROLES.USER_ASSOCIATE) {
+    throw new Error('FORBIDDEN:Acesso restrito a gestores B2B.');
+  }
+  if (actor.role === ROLES.CLUB_MANAGER && !assertTenantAccess(actor, existing.clubId)) {
+    throw new Error('FORBIDDEN:Não é permitido acessar ou alterar convênios de outro clube.');
+  }
+  if (actor.role === ROLES.PARTNER_MANAGER && !assertTenantAccess(actor, existing.partnerId)) {
+    throw new Error('FORBIDDEN:Não é permitido acessar ou alterar convênios de outro parceiro.');
+  }
+}
+
+export function getTenantBenefitDetail(actor: AccessTokenPayload, benefitId: string) {
+  const existing = catalogStore.getBenefitById(benefitId);
+  if (!existing) throw new Error('VALIDATION:Benefício não encontrado.');
+  assertBenefitOwnership(actor, existing);
+
+  const beneficiaries = catalogStore
+    .listBenefitBeneficiaries(benefitId)
+    .map(decryptBeneficiaryView);
+
+  return { benefit: existing, beneficiaries };
+}
+
+export async function updateTenantBenefit(
+  actor: AccessTokenPayload,
+  benefitId: string,
+  input: {
+    clubId?: string;
+    partnerId?: string;
+    title?: string;
+    discountLabel?: string;
+    rules?: string;
+    beneficiaries?: BenefitBeneficiaryInput[];
+  },
+  ctx: { ip: string; correlationId: string }
+) {
+  const existing = catalogStore.getBenefitById(benefitId);
+  if (!existing) throw new Error('VALIDATION:Benefício não encontrado.');
+  assertBenefitOwnership(actor, existing);
+
+  const clubId = input.clubId ? String(input.clubId).trim() : existing.clubId;
+  const partnerId = input.partnerId ? String(input.partnerId).trim() : existing.partnerId;
+
+  if (actor.role === ROLES.CLUB_MANAGER && !assertTenantAccess(actor, clubId)) {
+    throw new Error('FORBIDDEN:Não é permitido transferir convênio para outro clube.');
+  }
+  if (actor.role === ROLES.PARTNER_MANAGER && !assertTenantAccess(actor, partnerId)) {
+    throw new Error('FORBIDDEN:Não é permitido transferir convênio para outro parceiro.');
+  }
+  if (!catalogStore.getClubById(clubId)) throw new Error('VALIDATION:Clube inválido.');
+  if (!catalogStore.getPartnerById(partnerId)) throw new Error('VALIDATION:Parceiro inválido.');
+
+  const title = input.title !== undefined ? sanitizeText(String(input.title)) : existing.title;
+  const discountLabel = input.discountLabel !== undefined ? sanitizeText(String(input.discountLabel)) : existing.discountLabel;
+  const rules = input.rules !== undefined ? sanitizeText(String(input.rules)) : existing.rules;
+  if (title.length < 4 || discountLabel.length < 2 || rules.length < 6) {
+    throw new Error('VALIDATION:Preencha título, desconto e regras válidas.');
+  }
+
+  let beneficiariesCount = catalogStore.listBenefitBeneficiaries(benefitId).length;
+  if (Array.isArray(input.beneficiaries)) {
+    const prevRecords = catalogStore.listBenefitBeneficiaries(benefitId);
+    const encrypted = await buildEncryptedBeneficiaries(benefitId, input.beneficiaries, prevRecords);
+    catalogStore.replaceBenefitBeneficiaries(benefitId, encrypted);
+    beneficiariesCount = encrypted.length;
+  }
+
+  const updated = catalogStore.updateBenefit(benefitId, {
+    clubId,
+    partnerId,
+    title,
+    discountLabel,
+    rules
+  })!;
+
+  recordAudit({
+    correlationId: ctx.correlationId,
+    actorId: actor.sub,
+    actorRole: actor.role,
+    action: 'B2B_BENEFIT_UPDATED',
+    resource: `benefit:${benefitId}`,
+    status: 'SUCCESS',
+    ip: ctx.ip,
+    metadata: { beneficiariesCount }
+  });
+
+  return { benefit: updated, beneficiariesCount };
+}
+
+export function deleteTenantBenefit(
+  actor: AccessTokenPayload,
+  benefitId: string,
+  ctx: { ip: string; correlationId: string }
+) {
+  const existing = catalogStore.getBenefitById(benefitId);
+  if (!existing) throw new Error('VALIDATION:Benefício não encontrado.');
+  assertBenefitOwnership(actor, existing);
+
+  catalogStore.deleteBenefit(benefitId);
+  recordAudit({
+    correlationId: ctx.correlationId,
+    actorId: actor.sub,
+    actorRole: actor.role,
+    action: 'B2B_BENEFIT_DELETED',
+    resource: `benefit:${benefitId}`,
+    status: 'SUCCESS',
+    ip: ctx.ip
+  });
+  return { ok: true, id: benefitId };
 }
 
 export function toggleTenantBenefitStatus(
@@ -241,4 +443,86 @@ export function validatePassAtB2bCheckout(
     discountLabel: result.redemption?.discountLabel || null,
     validatedAt: result.redemption?.validatedAt || new Date().toISOString()
   };
+}
+
+export function getActorOrganization(actor: AccessTokenPayload) {
+  if (actor.role === ROLES.CLUB_MANAGER && actor.tenantId) {
+    const club = catalogStore.getClubById(actor.tenantId);
+    if (!club) throw new Error('VALIDATION:Clube vinculado não encontrado.');
+    return {
+      kind: 'club' as const,
+      id: club.id,
+      name: club.name,
+      segment: club.segment,
+      membersEstimate: club.membersEstimate
+    };
+  }
+  if (actor.role === ROLES.PARTNER_MANAGER && actor.tenantId) {
+    const partner = catalogStore.getPartnerById(actor.tenantId);
+    if (!partner) throw new Error('VALIDATION:Parceiro vinculado não encontrado.');
+    return {
+      kind: 'partner' as const,
+      id: partner.id,
+      name: partner.name,
+      category: partner.category,
+      description: partner.description,
+      phone: partner.phone,
+      website: partner.website
+    };
+  }
+  throw new Error('FORBIDDEN:Apenas gestores de clube ou parceiro possuem organização vinculada.');
+}
+
+export function updateActorOrganization(
+  actor: AccessTokenPayload,
+  input: { name?: unknown; segment?: unknown; description?: unknown; phone?: unknown; website?: unknown },
+  ctx: { ip: string; correlationId: string }
+) {
+  if (actor.role === ROLES.CLUB_MANAGER && actor.tenantId && hasPermission(actor.role, 'club:manage_own')) {
+    const name = input.name !== undefined ? sanitizeText(input.name, 80) : undefined;
+    const segment = input.segment !== undefined ? sanitizeText(input.segment, 60) : undefined;
+    if (name !== undefined && name.length < 3) throw new Error('VALIDATION:Nome do clube inválido.');
+    const updated = catalogStore.updateClub(actor.tenantId, { name, segment });
+    if (!updated) throw new Error('VALIDATION:Clube não encontrado.');
+    recordAudit({
+      correlationId: ctx.correlationId,
+      actorId: actor.sub,
+      actorRole: actor.role,
+      action: 'ORGANIZATION_UPDATED',
+      resource: `club:${actor.tenantId}`,
+      status: 'SUCCESS',
+      ip: ctx.ip
+    });
+    return { kind: 'club' as const, id: updated.id, name: updated.name, segment: updated.segment, membersEstimate: updated.membersEstimate };
+  }
+
+  if (actor.role === ROLES.PARTNER_MANAGER && actor.tenantId && hasPermission(actor.role, 'partner:manage_own')) {
+    const name = input.name !== undefined ? sanitizeText(input.name, 90) : undefined;
+    const description = input.description !== undefined ? sanitizeText(input.description, 220) : undefined;
+    const phone = input.phone !== undefined ? sanitizeText(input.phone, 25) : undefined;
+    const website = input.website !== undefined ? sanitizeText(input.website, 120) : undefined;
+    if (name !== undefined && name.length < 3) throw new Error('VALIDATION:Nome do parceiro inválido.');
+    const updated = catalogStore.updatePartner(actor.tenantId, { name, description, phone, website });
+    if (!updated) throw new Error('VALIDATION:Parceiro não encontrado.');
+    recordAudit({
+      correlationId: ctx.correlationId,
+      actorId: actor.sub,
+      actorRole: actor.role,
+      action: 'ORGANIZATION_UPDATED',
+      resource: `partner:${actor.tenantId}`,
+      status: 'SUCCESS',
+      ip: ctx.ip
+    });
+    return {
+      kind: 'partner' as const,
+      id: updated.id,
+      name: updated.name,
+      category: updated.category,
+      description: updated.description,
+      phone: updated.phone,
+      website: updated.website
+    };
+  }
+
+  throw new Error('FORBIDDEN:Permissão insuficiente para editar dados da instituição.');
 }

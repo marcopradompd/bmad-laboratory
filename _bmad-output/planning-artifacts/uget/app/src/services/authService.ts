@@ -154,10 +154,118 @@ export async function loginUser(params: {
       id: user.id,
       name: decryptPii(user.nameEncrypted),
       email: decryptPii(user.emailEncrypted),
+      phone: user.phoneEncrypted ? decryptPii(user.phoneEncrypted) : '',
       role: user.role,
       tenantId: user.tenantId
     }
   };
+}
+
+export function updateUserProfile(params: {
+  userId: string;
+  name?: unknown;
+  phone?: unknown;
+  ip?: string | null;
+  correlationId?: string;
+}) {
+  const user = securityStore.findUserById(params.userId);
+  if (!user || user.isAnonymized) {
+    throw new Error('UNAUTHORIZED:Usuário indisponível.');
+  }
+
+  const nextName =
+    params.name !== undefined ? sanitizeText(params.name, 100) : decryptPii(user.nameEncrypted);
+  if (nextName.length < 2) {
+    throw new Error('VALIDATION:Nome deve ter ao menos 2 caracteres.');
+  }
+
+  const nextPhone =
+    params.phone !== undefined
+      ? sanitizeText(params.phone, 24)
+      : user.phoneEncrypted
+        ? decryptPii(user.phoneEncrypted)
+        : '';
+
+  securityStore.updateUser(user.id, {
+    nameEncrypted: encryptPii(nextName),
+    phoneEncrypted: nextPhone ? encryptPii(nextPhone) : null
+  });
+
+  recordAudit({
+    correlationId: params.correlationId,
+    actorId: user.id,
+    actorRole: user.role,
+    action: 'USER_PROFILE_UPDATED',
+    resource: `user:${user.id}`,
+    status: 'SUCCESS',
+    ip: params.ip,
+    metadata: { updatedFields: ['name', 'phone'] }
+  });
+
+  return {
+    id: user.id,
+    name: nextName,
+    email: decryptPii(user.emailEncrypted),
+    phone: nextPhone,
+    role: user.role,
+    tenantId: user.tenantId
+  };
+}
+
+export async function changeUserPassword(params: {
+  userId: string;
+  currentPassword: unknown;
+  newPassword: unknown;
+  ip?: string | null;
+  correlationId?: string;
+}) {
+  const user = securityStore.findUserById(params.userId);
+  if (!user || user.isAnonymized) {
+    throw new Error('UNAUTHORIZED:Usuário indisponível.');
+  }
+
+  const currentPassword = typeof params.currentPassword === 'string' ? params.currentPassword : '';
+  const newPassword = typeof params.newPassword === 'string' ? params.newPassword : '';
+
+  const validCurrent = await verifyPassword(currentPassword, user.passwordHash);
+  if (!validCurrent) {
+    recordAudit({
+      correlationId: params.correlationId,
+      actorId: user.id,
+      actorRole: user.role,
+      action: 'USER_PASSWORD_CHANGE',
+      resource: `user:${user.id}`,
+      status: 'DENIED',
+      ip: params.ip,
+      metadata: { reason: 'invalid_current_password' }
+    });
+    throw new Error('UNAUTHORIZED:Senha atual incorreta.');
+  }
+
+  if (!isStrongPassword(newPassword)) {
+    throw new Error('VALIDATION:A nova senha deve ter no mínimo 10 caracteres, com maiúscula, minúscula e número.');
+  }
+
+  if (currentPassword === newPassword) {
+    throw new Error('VALIDATION:A nova senha deve ser diferente da senha atual.');
+  }
+
+  const newHash = await hashPassword(newPassword);
+  securityStore.updateUser(user.id, { passwordHash: newHash });
+  // Revoga refresh tokens antigos por segurança
+  securityStore.revokeAllUserTokens(user.id);
+
+  recordAudit({
+    correlationId: params.correlationId,
+    actorId: user.id,
+    actorRole: user.role,
+    action: 'USER_PASSWORD_CHANGE',
+    resource: `user:${user.id}`,
+    status: 'SUCCESS',
+    ip: params.ip
+  });
+
+  return { ok: true };
 }
 
 export function rotateRefreshToken(params: {

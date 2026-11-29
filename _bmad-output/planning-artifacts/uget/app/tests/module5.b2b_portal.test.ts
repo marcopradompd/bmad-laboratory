@@ -126,7 +126,7 @@ async function runTests() {
     });
     assert.equal(crossClubCreate.status, 403);
 
-    // Criar benefício válido no próprio clube (club-oab-ba) + sanitização XSS
+    // Criar benefício válido no próprio clube (club-oab-ba) + sanitização XSS + beneficiário criptografado
     const okCreate = await fetch(`${baseUrl}/api/v1/b2b/benefits`, {
       method: 'POST',
       headers: oabSession.headers,
@@ -135,15 +135,82 @@ async function runTests() {
         partnerId: 'ptr-drogaria-vida',
         title: '<script>x()</script>Vacinas & Testes Rápidos OAB',
         discountLabel: '30% OFF',
-        rules: 'Apresente o uGet Pass na sala de vacinas.'
+        rules: 'Apresente o uGet Pass na sala de vacinas.',
+        beneficiaries: [
+          {
+            name: 'Ana Paula Beneficiária',
+            birthDate: '1992-05-14',
+            cpf: '123.456.789-01',
+            address: 'Av. Oceânica, 500, Barra, Salvador',
+            phone: '(71) 99123-4567',
+            email: 'anapaula@uget.app',
+            password: 'BnfPassword2026'
+          }
+        ]
       })
     });
     assert.equal(okCreate.status, 201);
-    const { benefit: createdBenefit } = (await okCreate.json()) as {
+    const { benefit: createdBenefit, beneficiariesCount } = (await okCreate.json()) as {
       benefit: { id: string; title: string; isActive: boolean };
+      beneficiariesCount: number;
     };
     assert.ok(!createdBenefit.title.includes('<script>'));
     assert.equal(createdBenefit.isActive, true);
+    assert.equal(beneficiariesCount, 1);
+
+    // Verifica criptografia AES-256-GCM em repouso + hash scrypt da senha dos beneficiários
+    const rawBnfs = catalogStore.listBenefitBeneficiaries(createdBenefit.id);
+    assert.equal(rawBnfs.length, 1);
+    assert.ok(rawBnfs[0].nameEncrypted.startsWith('v1:'));
+    assert.ok(rawBnfs[0].cpfEncrypted.startsWith('v1:'));
+    assert.ok(rawBnfs[0].addressEncrypted.startsWith('v1:'));
+    assert.ok(rawBnfs[0].phoneEncrypted.startsWith('v1:'));
+    assert.ok(rawBnfs[0].emailEncrypted.startsWith('v1:'));
+    assert.ok(rawBnfs[0].passwordHash.startsWith('scrypt$'));
+    assert.ok(!rawBnfs[0].cpfEncrypted.includes('123.456.789-01'));
+    const origPassHash = rawBnfs[0].passwordHash;
+
+    // GET detalhe + PUT edição mantendo senha quando em branco + bloqueio cross-tenant
+    const detailRes = await fetch(`${baseUrl}/api/v1/b2b/benefits/${createdBenefit.id}`, {
+      headers: { Authorization: `Bearer ${oabSession.token}` }
+    });
+    assert.equal(detailRes.status, 200);
+    const detailData = (await detailRes.json()) as {
+      beneficiaries: Array<{ id: string; name: string; cpf: string; registeredAt: string }>;
+    };
+    assert.equal(detailData.beneficiaries.length, 1);
+    assert.equal(detailData.beneficiaries[0].name, 'Ana Paula Beneficiária');
+
+    const crossPut = await fetch(`${baseUrl}/api/v1/b2b/benefits/${createdBenefit.id}`, {
+      method: 'PUT',
+      headers: cafeSession.headers,
+      body: JSON.stringify({ title: 'Invasão' })
+    });
+    assert.equal(crossPut.status, 403);
+
+    const okPut = await fetch(`${baseUrl}/api/v1/b2b/benefits/${createdBenefit.id}`, {
+      method: 'PUT',
+      headers: oabSession.headers,
+      body: JSON.stringify({
+        title: 'Vacinas & Testes Rápidos OAB Atualizado',
+        discountLabel: '35% OFF',
+        rules: 'Apresente o uGet Pass na recepção.',
+        beneficiaries: [
+          {
+            id: detailData.beneficiaries[0].id,
+            name: 'Ana Paula Editada',
+            birthDate: '1992-05-14',
+            cpf: '123.456.789-01',
+            address: 'Av. Oceânica, 500, Barra, Salvador',
+            phone: '(71) 99123-4567',
+            email: 'anapaula@uget.app'
+          }
+        ]
+      })
+    });
+    assert.equal(okPut.status, 200);
+    // Senha em branco na edição preservou o hash scrypt original!
+    assert.equal(catalogStore.listBenefitBeneficiaries(createdBenefit.id)[0].passwordHash, origPassHash);
 
     // Pausar convênio do próprio clube
     const pauseRes = await fetch(`${baseUrl}/api/v1/b2b/benefits/${createdBenefit.id}/status`, {
@@ -153,7 +220,28 @@ async function runTests() {
     });
     assert.equal(pauseRes.status, 200);
     assert.equal(((await pauseRes.json()) as { benefit: { isActive: boolean } }).benefit.isActive, false);
-    console.log('✓ 2. CLUB_MANAGER isolado por tenant (criar/pausar convênios + bloqueio cross-tenant)');
+
+    // Exclusão cross-tenant bloqueada (403) + exclusão pelo próprio clube (200)
+    const crossDel = await fetch(`${baseUrl}/api/v1/b2b/benefits/${createdBenefit.id}`, {
+      method: 'DELETE',
+      headers: cafeSession.headers
+    });
+    assert.equal(crossDel.status, 403);
+
+    const okDel = await fetch(`${baseUrl}/api/v1/b2b/benefits/${createdBenefit.id}`, {
+      method: 'DELETE',
+      headers: oabSession.headers
+    });
+    assert.equal(okDel.status, 200);
+    assert.equal(catalogStore.getBenefitById(createdBenefit.id), null);
+    assert.equal(catalogStore.listBenefitBeneficiaries(createdBenefit.id).length, 0);
+
+    // Verifica que nenhum PII ou senha de beneficiário vazou nos logs de auditoria
+    const auditSerialized = JSON.stringify(securityStore.listAuditLogs(80));
+    assert.ok(!auditSerialized.includes('BnfPassword2026'));
+    assert.ok(!auditSerialized.includes('123.456.789-01'));
+    assert.ok(!auditSerialized.includes('anapaula@uget.app'));
+    console.log('✓ 2. CLUB_MANAGER CRUD completo + Beneficiários AES-256-GCM/scrypt + 0 PII em auditoria');
 
     // 3. Fluxo Completo Caixa B2B: Associada emite uGet Pass -> Outro parceiro bloqueado -> Parceiro certo valida!
     const redeemRes = await fetch(`${baseUrl}/api/v1/pass/redeem`, {
@@ -226,6 +314,10 @@ async function runTests() {
     const b2bHtml = await b2bHtmlRes.text();
     assert.ok(b2bHtml.includes('/ugetds/ugetds.css'));
     assert.ok(b2bHtml.includes('/b2b.js'));
+    assert.ok(b2bHtml.includes('benefitWizardModal'));
+    assert.ok(b2bHtml.includes('b2bConfirmModal'));
+    assert.ok(b2bHtml.includes('Novo convênio'));
+    assert.ok(!b2bHtml.includes('b2bCreateBenefitForm'));
     assert.ok(b2bHtmlRes.headers.get('content-security-policy')?.includes("script-src 'self'"));
 
     const b2bJsRes = await fetch(`${baseUrl}/b2b.js`);

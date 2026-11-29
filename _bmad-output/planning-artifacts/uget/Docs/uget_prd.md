@@ -2,13 +2,13 @@
 documentType: PRD
 productName: uGet — O Aplicativo de Alerta de Benefícios
 tagline: "Fique Alerta!"
-version: "1.0"
-date: "2026-11-27"
-designSystem: "../ugetds/index.html (ugetds v1.0)"
+version: "1.3"
+date: "2026-11-29"
+designSystem: "../ugetds/index.html (ugetds v1.1)"
 sourceDocuments:
   - "Plano-de-Negócio-UGet-2017.pdf"
   - "Apresentação UGet.pdf"
-status: "Draft v1.0 — Pronto para Revisão antes da Spec de UX"
+status: "v1.3 — MVP Implementado e Validado"
 ---
 
 # Product Requirements Document (PRD) — uGet
@@ -279,5 +279,40 @@ Enquanto plataformas tradicionais de fidelidade são **passivas** (o usuário pr
 
 ---
 
-## 13. Próximo Passo
-Após revisão e aprovação deste PRD (`uget_prd.md`), avançaremos para a elaboração da **Especificação de UX (`uget_ux_spec.md`)**, detalhando arquitetura de informação, fluxos de tela, micro-interações, anatomia das notificações inteligentes e mapeamento direto aos componentes do **`ugetds`**.
+## 13. Evoluções Implementadas no MVP (v1.2–v1.3 — Ecossistema Completo)
+
+As seguintes capacidades foram incorporadas e validadas ponta a ponta na entrega do MVP (**39/39 testes automatizados passando**):
+
+### 13.1. Central Administrativa de Cadastros (`/admin` — `portal_cadastro_admin.html`)
+- **RF-19 — Gestão de Clubes e Associações (`SUPER_ADMIN`):** cadastro, edição de status (ativar/pausar) e criação opcional da conta `CLUB_MANAGER` já vinculada ao clube (`GET /api/v1/admin/directory`, `POST /api/v1/admin/clubs`, `PATCH /api/v1/admin/clubs/:id/status`).
+- **RF-20 — Gestão de Estabelecimentos Parceiros e Unidades (`SUPER_ADMIN`):** cadastro de novos parceiros com categoria, endereço, bairro, coordenadas geoespaciais e criação opcional da conta `PARTNER_MANAGER` (`POST /api/v1/admin/partners`, `PATCH /api/v1/admin/partners/:id/status`).
+- **Sincronização Imediata:** novos clubes e parceiros passam a figurar automaticamente em `GET /api/v1/clubs`, `GET /api/v1/partners`, no **App do Beneficiário** e no seletor de login do **Portal de Clubes e Parceiros**.
+
+### 13.2. Menu Unificado de Conta e Produtos & Autoatendimento de Perfil
+- **RF-21 — Autoatendimento de Conta:**
+  - `PATCH /api/v1/me/profile`: edição de nome de exibição e telefone/contato (e-mail somente leitura), com sanitização anti-XSS, criptografia `AES-256-GCM` em repouso e log de auditoria sem PII.
+  - `POST /api/v1/me/password`: troca de senha exigindo validação da senha atual (`scrypt` + `timingSafeEqual`), política de senha forte (mín. 10 caracteres com maiúscula, minúscula e número), revogação imediata de *refresh tokens* anteriores e auditoria sem registro de senhas.
+  - `GET / PATCH /api/v1/me/organization`: leitura e edição dos dados da organização vinculada exclusivamente ao próprio `tenantId` (`CLUB_MANAGER` / `PARTNER_MANAGER`).
+- **RF-22 — Navegação Unificada entre Produtos:** componente reutilizável (`account-menu.js`) no canto superior direito das 3 interfaces (`app_beneficiarios.html`, `portal_clubes_parceiros.html`, `portal_cadastro_admin.html`), reunindo identidade, Minha Conta, seletor dos 3 produtos uGet (com selo `Atual` e suporte a filtro por papel RBAC em produção), link para o **Manual de Uso** (`/Docs/uget_manual_uso.html`) e ação de **Sair**.
+
+### 13.3. Nomenclatura Final das Interfaces & Manual Interativo
+- **App do Beneficiário:** `app/public/app_beneficiarios.html` (`GET /`)
+- **Portal de Clubes e Parceiros:** `app/public/portal_clubes_parceiros.html` (`GET /b2b`) — com fluxo de login progressivo (seleção prévia no select **"Clubes e parceiros"** antes de exibir credenciais).
+- **Central de Cadastros:** `app/public/portal_cadastro_admin.html` (`GET /admin`)
+- **Manual de Instruções Interativo:** `Docs/uget_manual_uso.html` (3 abas usando o componente `.uget-tabs` oficial do `ugetds`).
+- **Diretriz de Linguagem ao Usuário Final:** eliminação de códigos internos e jargões técnicos (`RN-01`, `T03`, `RBAC`, `OWASP`, `PII`, `HMAC`, `DND`, `B2B`) nas telas públicas, priorizando clareza e confiança (*"seus dados estão protegidos"*, *"segurança reforçada"*, *"benefício corporativo"*, *"acesso por perfil"*).
+
+### 13.4. Cadastro Multi-Step de Convênios com Beneficiários & Menu de Ações (v1.3)
+- **RF-23 — Fluxo Multi-Step de Convênio (`Criar novo convênio`):**
+  - Substituição do formulário inline na grade do Portal de Clubes e Parceiros por um botão primário **`Criar novo convênio`** (ícone `+`) ao lado da tabela *"Seus Convênios Cadastrados"*, abrindo um modal em 2 etapas:
+    1. **Step 1 — Dados do Convênio:** clube (respeitando escopo do tenant para `CLUB_MANAGER`), parceiro (respeitando escopo para `PARTNER_MANAGER`), título da oferta, desconto e regras de uso.
+    2. **Step 2 — Cadastro de Beneficiários:** accordion inicialmente fechado (**"Novo beneficiário"**) com Nome completo, Data de nascimento, CPF (máscara e validação), Endereço, Telefone (máscara), E-mail e Senha; lista inline de beneficiários adicionados com edição (exibindo **Data de cadastro** em modo somente leitura) e exclusão com confirmação explícita (`"Deseja seguir com a exclusão deste beneficiário?"`).
+  - Ao finalizar (**"Adicionar convênio"**), persiste o convênio e cria/vincula os beneficiários com criptografia **AES-256-GCM** para PII (nome, CPF, endereço, telefone, data de nascimento), hash **scrypt** com salt único para senha e registro em `auditService` com **0 PII**, exibindo o toast verde de sucesso com ícone de check **`"Convênio adicionado com sucesso"`**.
+- **RF-24 — Menu de Ações (3 Pontinhos) por Convênio:**
+  - Cada linha da tabela *"Seus Convênios Cadastrados"* conta com um menu de ações (`...`) com: **Pausar / Reativar** (`PATCH /api/v1/b2b/benefits/:id/status`), **Editar** (`GET / PUT /api/v1/b2b/benefits/:id`, reabrindo o modal multi-step com os dados e beneficiários já vinculados) e **Excluir** (`DELETE /api/v1/b2b/benefits/:id`, com dialog de confirmação), mantendo isolamento estrito multi-tenant por `tenantId`.
+
+### 13.5. Evolução do Design System `ugetds` (v1.1)
+- Incorporação oficial no `ugetds` (`ugetds.css`, `ugetds.js` e vitrine `ugetds/index.html`) dos novos padrões de interface criados no produto:
+  - **Toasts Semânticos (`UgetDS.toast`):** variantes `success` (verde + ícone `check-circle`), `warning` (âmbar + `alert-triangle`), `error` (vermelho + `x-circle`) e `geo`.
+  - **Componentes Oficiais:** Accordion (`[data-uget-accordion]`), Modal (`.uget-modal-backdrop` / `.uget-modal-sheet`), Stepper Multi-Step (`.uget-stepper`), Switch Toggle (`.uget-switch`) e botão de ações 3 pontinhos (`.uget-kebab-btn`).
+  - **Iconografia Expandida:** biblioteca ampliada de 16 para **30 ícones SVG autorais** (incluindo `plus`, `check`, `check-circle`, `alert-triangle`, `x-circle`, `more-vertical`, `chevron-down`, `edit`, `trash`, `user`, `lock`, `shield`, `logout` e `grid-apps`).

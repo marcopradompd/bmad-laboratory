@@ -21,7 +21,13 @@ import {
   rateLimiter,
   verifyCsrfProtection
 } from './security/owaspGuard.ts';
-import { loginUser, registerUser, rotateRefreshToken } from './services/authService.ts';
+import {
+  changeUserPassword,
+  loginUser,
+  registerUser,
+  rotateRefreshToken,
+  updateUserProfile
+} from './services/authService.ts';
 import {
   anonymizeUserAccount,
   exportUserPersonalData,
@@ -40,11 +46,23 @@ import {
 import { passStore } from './repositories/passStore.ts';
 import {
   createTenantBenefit,
+  deleteTenantBenefit,
+  getActorOrganization,
+  getTenantBenefitDetail,
   getTenantDashboard,
   listTenantScopedBenefits,
   toggleTenantBenefitStatus,
+  updateActorOrganization,
+  updateTenantBenefit,
   validatePassAtB2bCheckout
 } from './services/b2bPortalService.ts';
+import {
+  adminCreateClub,
+  adminCreatePartner,
+  adminToggleClubStatus,
+  adminTogglePartnerStatus,
+  getAdminDirectory
+} from './services/adminOnboardingService.ts';
 import { ROLES } from './types/security.ts';
 import type { AccessTokenPayload, LgpdPurpose } from './types/security.ts';
 import type { PushPlatform } from './types/push.ts';
@@ -52,6 +70,7 @@ import type { PushPlatform } from './types/push.ts';
 const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(CURRENT_DIR, '..', 'public');
 const UGETDS_DIR = path.resolve(CURRENT_DIR, '..', '..', 'ugetds');
+const DOCS_DIR = path.resolve(CURRENT_DIR, '..', '..', 'Docs');
 
 const STATIC_MIMES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -186,12 +205,22 @@ export function createUgetServer(): http.Server {
           return;
         }
       }
+      if (pathname.startsWith('/Docs/')) {
+        const rel = pathname.replace(/^\/Docs\//, '');
+        const candidate = path.normalize(path.join(DOCS_DIR, rel));
+        if (candidate.startsWith(DOCS_DIR)) {
+          serveStatic(res, candidate);
+          return;
+        }
+      }
       const reqFile =
         pathname === '/'
-          ? 'index.html'
+          ? 'app_beneficiarios.html'
           : pathname === '/b2b' || pathname === '/b2b/'
-            ? 'b2b.html'
-            : pathname.replace(/^\/+/, '');
+            ? 'portal_clubes_parceiros.html'
+            : pathname === '/admin' || pathname === '/admin/'
+              ? 'portal_cadastro_admin.html'
+              : pathname.replace(/^\/+/, '');
       const candidate = path.normalize(path.join(PUBLIC_DIR, reqFile));
       if (candidate.startsWith(PUBLIC_DIR) && fs.existsSync(candidate)) {
         serveStatic(res, candidate);
@@ -204,6 +233,16 @@ export function createUgetServer(): http.Server {
       const q = (parsedUrl.searchParams.get('q') || '').trim().toLowerCase();
       const clubs = catalogStore.listClubs().filter((c) => !q || c.name.toLowerCase().includes(q) || c.segment.toLowerCase().includes(q));
       sendJson(res, 200, { clubs });
+      return;
+    }
+
+    if (pathname === '/api/v1/partners' && method === 'GET') {
+      const partners = catalogStore.listPartners().map((p) => ({
+        id: p.id,
+        name: p.name,
+        category: p.category
+      }));
+      sendJson(res, 200, { partners });
       return;
     }
 
@@ -330,10 +369,50 @@ export function createUgetServer(): http.Server {
           id: user.id,
           name: decryptPii(user.nameEncrypted),
           email: decryptPii(user.emailEncrypted),
+          phone: user.phoneEncrypted ? decryptPii(user.phoneEncrypted) : '',
           role: user.role,
           tenantId: user.tenantId,
           consents: securityStore.getLatestConsentMap(user.id)
         });
+        return;
+      }
+
+      if (pathname === '/api/v1/me/profile' && method === 'PATCH') {
+        const body = await readJsonBody(req);
+        const profile = updateUserProfile({
+          userId: actor.sub,
+          name: body.name,
+          phone: body.phone,
+          ip: clientIp,
+          correlationId
+        });
+        sendJson(res, 200, { user: profile });
+        return;
+      }
+
+      if (pathname === '/api/v1/me/password' && method === 'POST') {
+        const body = await readJsonBody(req);
+        await changeUserPassword({
+          userId: actor.sub,
+          currentPassword: body.currentPassword,
+          newPassword: body.newPassword,
+          ip: clientIp,
+          correlationId
+        });
+        sendJson(res, 200, { ok: true, message: 'Senha atualizada com segurança.' });
+        return;
+      }
+
+      if (pathname === '/api/v1/me/organization' && method === 'GET') {
+        const organization = getActorOrganization(actor);
+        sendJson(res, 200, { organization });
+        return;
+      }
+
+      if (pathname === '/api/v1/me/organization' && method === 'PATCH') {
+        const body = await readJsonBody(req);
+        const organization = updateActorOrganization(actor, body, { ip: clientIp, correlationId });
+        sendJson(res, 200, { organization });
         return;
       }
 
@@ -597,7 +676,7 @@ export function createUgetServer(): http.Server {
 
       if (pathname === '/api/v1/b2b/benefits' && method === 'POST') {
         const body = await readJsonBody(req);
-        const benefit = createTenantBenefit(
+        const created = await createTenantBenefit(
           actor,
           {
             clubId: String(body.clubId || ''),
@@ -607,11 +686,44 @@ export function createUgetServer(): http.Server {
             rules: String(body.rules || ''),
             validFromHour: body.validFromHour !== undefined ? Number(body.validFromHour) : undefined,
             validToHour: body.validToHour !== undefined ? Number(body.validToHour) : undefined,
-            isVip: Boolean(body.isVip)
+            isVip: Boolean(body.isVip),
+            beneficiaries: Array.isArray(body.beneficiaries) ? body.beneficiaries : undefined
           },
           { ip: clientIp, correlationId }
         );
-        sendJson(res, 201, { benefit });
+        sendJson(res, 201, created);
+        return;
+      }
+
+      const b2bBenefitMatch = pathname.match(/^\/api\/v1\/b2b\/benefits\/([a-zA-Z0-9_-]+)$/);
+      if (b2bBenefitMatch && method === 'GET') {
+        const detail = getTenantBenefitDetail(actor, b2bBenefitMatch[1]);
+        sendJson(res, 200, detail);
+        return;
+      }
+
+      if (b2bBenefitMatch && method === 'PUT') {
+        const body = await readJsonBody(req);
+        const updated = await updateTenantBenefit(
+          actor,
+          b2bBenefitMatch[1],
+          {
+            clubId: body.clubId !== undefined ? String(body.clubId) : undefined,
+            partnerId: body.partnerId !== undefined ? String(body.partnerId) : undefined,
+            title: body.title !== undefined ? String(body.title) : undefined,
+            discountLabel: body.discountLabel !== undefined ? String(body.discountLabel) : undefined,
+            rules: body.rules !== undefined ? String(body.rules) : undefined,
+            beneficiaries: Array.isArray(body.beneficiaries) ? body.beneficiaries : undefined
+          },
+          { ip: clientIp, correlationId }
+        );
+        sendJson(res, 200, updated);
+        return;
+      }
+
+      if (b2bBenefitMatch && method === 'DELETE') {
+        const deleted = deleteTenantBenefit(actor, b2bBenefitMatch[1], { ip: clientIp, correlationId });
+        sendJson(res, 200, deleted);
         return;
       }
 
@@ -636,6 +748,82 @@ export function createUgetServer(): http.Server {
           { ip: clientIp, correlationId }
         );
         sendJson(res, result.valid ? 200 : 400, result);
+        return;
+      }
+
+      // 9. Rotas Administrativas — Cadastro de Clubes e Parceiros (SUPER_ADMIN)
+      if (pathname === '/api/v1/admin/directory' && method === 'GET') {
+        const directory = getAdminDirectory(actor);
+        sendJson(res, 200, directory);
+        return;
+      }
+
+      if (pathname === '/api/v1/admin/clubs' && method === 'POST') {
+        const body = await readJsonBody(req);
+        const created = await adminCreateClub(
+          actor,
+          {
+            name: String(body.name || ''),
+            segment: String(body.segment || ''),
+            membersEstimate: body.membersEstimate !== undefined ? Number(body.membersEstimate) : undefined,
+            managerEmail: body.managerEmail ? String(body.managerEmail) : undefined,
+            managerPassword: body.managerPassword ? String(body.managerPassword) : undefined
+          },
+          { ip: clientIp, correlationId }
+        );
+        sendJson(res, 201, created);
+        return;
+      }
+
+      const adminClubStatusMatch = pathname.match(/^\/api\/v1\/admin\/clubs\/([a-zA-Z0-9_-]+)\/status$/);
+      if (adminClubStatusMatch && method === 'PATCH') {
+        const body = await readJsonBody(req);
+        const club = adminToggleClubStatus(
+          actor,
+          adminClubStatusMatch[1],
+          Boolean(body.isActive),
+          { ip: clientIp, correlationId }
+        );
+        sendJson(res, 200, { club });
+        return;
+      }
+
+      if (pathname === '/api/v1/admin/partners' && method === 'POST') {
+        const body = await readJsonBody(req);
+        const created = await adminCreatePartner(
+          actor,
+          {
+            name: String(body.name || ''),
+            category: String(body.category || 'Serviços'),
+            description: body.description ? String(body.description) : undefined,
+            phone: body.phone ? String(body.phone) : undefined,
+            website: body.website ? String(body.website) : undefined,
+            unitName: body.unitName ? String(body.unitName) : undefined,
+            address: String(body.address || ''),
+            neighborhood: String(body.neighborhood || ''),
+            city: body.city ? String(body.city) : undefined,
+            state: body.state ? String(body.state) : undefined,
+            lat: body.lat !== undefined ? Number(body.lat) : undefined,
+            lon: body.lon !== undefined ? Number(body.lon) : undefined,
+            managerEmail: body.managerEmail ? String(body.managerEmail) : undefined,
+            managerPassword: body.managerPassword ? String(body.managerPassword) : undefined
+          },
+          { ip: clientIp, correlationId }
+        );
+        sendJson(res, 201, created);
+        return;
+      }
+
+      const adminPartnerStatusMatch = pathname.match(/^\/api\/v1\/admin\/partners\/([a-zA-Z0-9_-]+)\/status$/);
+      if (adminPartnerStatusMatch && method === 'PATCH') {
+        const body = await readJsonBody(req);
+        const partner = adminTogglePartnerStatus(
+          actor,
+          adminPartnerStatusMatch[1],
+          Boolean(body.isActive),
+          { ip: clientIp, correlationId }
+        );
+        sendJson(res, 200, { partner });
         return;
       }
 
@@ -701,6 +889,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Seed de contas demo B2B apenas para uso local em dev (não afeta testes isolados)
   Promise.all([
     registerUser({
+      name: 'Administrador uGet',
+      email: 'admin@uget.app',
+      password: 'UgetAdminDemoPassword2026',
+      role: ROLES.SUPER_ADMIN,
+      acceptTerms: true
+    }).catch(() => {}),
+    registerUser({
       name: 'Gestor OAB-BA',
       email: 'gestor@oab-ba.uget.app',
       password: 'UgetOabDemoPassword2026',
@@ -719,9 +914,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   ]).finally(() => {
     const server = createUgetServer();
     server.listen(env.port, () => {
-      console.log(`\n🛡️  uGet Platform (Módulos 1–5) ativa em http://localhost:${env.port}`);
-      console.log(`   • App Associado: http://localhost:${env.port}/`);
-      console.log(`   • Portal B2B:    http://localhost:${env.port}/b2b\n`);
+      console.log(`\n🛡️  uGet Platform completa ativa em http://localhost:${env.port}`);
+      console.log(`   • App do Beneficiário:       http://localhost:${env.port}/`);
+      console.log(`   • Portal Clubes e Parceiros: http://localhost:${env.port}/b2b`);
+      console.log(`   • Cadastro Administrativo:   http://localhost:${env.port}/admin\n`);
     });
   });
 }
