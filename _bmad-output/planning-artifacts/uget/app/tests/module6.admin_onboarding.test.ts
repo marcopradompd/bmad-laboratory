@@ -135,19 +135,137 @@ async function runTests() {
     assert.ok(partnersPub.partners.some((p) => p.id === partner.id));
     console.log('✓ 4. Novo Clube e Parceiro aparecem imediatamente no App e no select do Portal');
 
-    // 5. Serving do Portal Administrativo (/admin e /admin.js) com ugetds e CSP
+    // 5. Edição, pausa/reativação e exclusão de Clube (RBAC + auditoria sem PII)
+    const deniedClubEdit = await fetch(`${baseUrl}/api/v1/admin/clubs/${club.id}`, {
+      method: 'PUT',
+      headers: user.headers,
+      body: JSON.stringify({ name: 'Tentativa Invasão' })
+    });
+    assert.equal(deniedClubEdit.status, 403);
+
+    const editClubRes = await fetch(`${baseUrl}/api/v1/admin/clubs/${club.id}`, {
+      method: 'PUT',
+      headers: admin.headers,
+      body: JSON.stringify({
+        name: 'Sindicato dos Engenheiros da Bahia',
+        segment: 'Entidade Profissional',
+        membersEstimate: 14500
+      })
+    });
+    assert.equal(editClubRes.status, 200);
+    const editedClubBody = (await editClubRes.json()) as { club: { name: string; segment: string; membersEstimate: number } };
+    assert.equal(editedClubBody.club.name, 'Sindicato dos Engenheiros da Bahia');
+    assert.equal(editedClubBody.club.membersEstimate, 14500);
+
+    const pauseClubRes = await fetch(`${baseUrl}/api/v1/admin/clubs/${club.id}/status`, {
+      method: 'PATCH',
+      headers: admin.headers,
+      body: JSON.stringify({ isActive: false })
+    });
+    assert.equal(pauseClubRes.status, 200);
+    const pausedClub = (await pauseClubRes.json()) as { club: { isActive: boolean } };
+    assert.equal(pausedClub.club.isActive, false);
+
+    const reactivateClubRes = await fetch(`${baseUrl}/api/v1/admin/clubs/${club.id}/status`, {
+      method: 'PATCH',
+      headers: admin.headers,
+      body: JSON.stringify({ isActive: true })
+    });
+    assert.equal(reactivateClubRes.status, 200);
+    const reactivatedClub = (await reactivateClubRes.json()) as { club: { isActive: boolean } };
+    assert.equal(reactivatedClub.club.isActive, true);
+
+    const deleteClubRes = await fetch(`${baseUrl}/api/v1/admin/clubs/${club.id}`, {
+      method: 'DELETE',
+      headers: admin.headers
+    });
+    assert.equal(deleteClubRes.status, 200);
+    const clubsAfterDelete = (await (await fetch(`${baseUrl}/api/v1/clubs`)).json()) as {
+      clubs: Array<{ id: string }>;
+    };
+    assert.equal(clubsAfterDelete.clubs.some((c) => c.id === club.id), false);
+    console.log('✓ 5. Edição, pausa/reativação e exclusão de Clube com proteção SUPER_ADMIN');
+
+    // 6. Edição, pausa/reativação e exclusão de Parceiro (incluindo unidade)
+    const editPtrRes = await fetch(`${baseUrl}/api/v1/admin/partners/${partner.id}`, {
+      method: 'PUT',
+      headers: admin.headers,
+      body: JSON.stringify({
+        name: 'Padaria Sol da Barra Gourmet',
+        category: 'Varejo',
+        address: 'Av. Oceânica, 910',
+        neighborhood: 'Pituba',
+        lat: -13.0038,
+        lon: -38.4585,
+        phone: '+55 71 3333-9999'
+      })
+    });
+    assert.equal(editPtrRes.status, 200);
+    const editedPtr = (await editPtrRes.json()) as {
+      partner: { name: string; category: string };
+      unit: { address: string; neighborhood: string };
+    };
+    assert.equal(editedPtr.partner.name, 'Padaria Sol da Barra Gourmet');
+    assert.equal(editedPtr.partner.category, 'Varejo');
+    assert.equal(editedPtr.unit.neighborhood, 'Pituba');
+
+    const pausePtrRes = await fetch(`${baseUrl}/api/v1/admin/partners/${partner.id}/status`, {
+      method: 'PATCH',
+      headers: admin.headers,
+      body: JSON.stringify({ isActive: false })
+    });
+    assert.equal(pausePtrRes.status, 200);
+    assert.equal(((await pausePtrRes.json()) as { partner: { isActive: boolean } }).partner.isActive, false);
+
+    const reactivatePtrRes = await fetch(`${baseUrl}/api/v1/admin/partners/${partner.id}/status`, {
+      method: 'PATCH',
+      headers: admin.headers,
+      body: JSON.stringify({ isActive: true })
+    });
+    assert.equal(reactivatePtrRes.status, 200);
+    assert.equal(((await reactivatePtrRes.json()) as { partner: { isActive: boolean } }).partner.isActive, true);
+
+    const deletePtrRes = await fetch(`${baseUrl}/api/v1/admin/partners/${partner.id}`, {
+      method: 'DELETE',
+      headers: admin.headers
+    });
+    assert.equal(deletePtrRes.status, 200);
+    const partnersAfterDelete = (await (await fetch(`${baseUrl}/api/v1/partners`)).json()) as {
+      partners: Array<{ id: string }>;
+    };
+    assert.equal(partnersAfterDelete.partners.some((p) => p.id === partner.id), false);
+
+    // Verifica auditoria sem senhas/PII
+    const auditLogs = securityStore.listAuditLogs(50);
+    const actions = new Set(auditLogs.map((l) => l.action));
+    assert.ok(actions.has('ADMIN_CLUB_UPDATED'));
+    assert.ok(actions.has('ADMIN_CLUB_DELETED'));
+    assert.ok(actions.has('ADMIN_PARTNER_UPDATED'));
+    assert.ok(actions.has('ADMIN_PARTNER_DELETED'));
+    const serializedAudit = JSON.stringify(auditLogs);
+    assert.equal(serializedAudit.includes('SengeManagerPassword2026'), false);
+    assert.equal(serializedAudit.includes('PadariaManagerPassword2026'), false);
+    console.log('✓ 6. Edição, pausa/reativação e exclusão de Parceiro + auditoria sem dados sensíveis');
+
+    // 7. Serving do Portal Administrativo (/admin e /admin.js) com ugetds, modais e CSP estrito
     const admHtmlRes = await fetch(`${baseUrl}/admin`);
     assert.equal(admHtmlRes.status, 200);
     const admHtml = await admHtmlRes.text();
     assert.ok(admHtml.includes('ugetds.css'));
     assert.ok(admHtml.includes('admin.js'));
+    assert.ok(admHtml.includes('Clubes e Associações cadastradas'));
+    assert.ok(admHtml.includes('Parceiros cadastrados'));
+    assert.ok(admHtml.includes('clubModalBackdrop'));
+    assert.ok(admHtml.includes('partnerModalBackdrop'));
+    assert.ok(admHtml.includes('admConfirmBackdrop'));
+    assert.equal(/\son(click|submit|change|input)=/i.test(admHtml), false);
     assert.ok(admHtmlRes.headers.get('content-security-policy')?.includes("script-src 'self'"));
 
     const admJsRes = await fetch(`${baseUrl}/admin.js`);
     assert.equal(admJsRes.status, 200);
-    console.log('✓ 5. Portal Administrativo (/admin, /admin.js) servido com ugetds e CSP estrito');
+    console.log('✓ 7. Portal Administrativo (/admin, /admin.js) servido com ugetds, modais e CSP estrito');
 
-    console.log('\n🎉 TODOS OS 5 TESTES DO MÓDULO 6 PASSARAM COM SUCESSO!\n');
+    console.log('\n🎉 TODOS OS 7 TESTES DO MÓDULO 6 PASSARAM COM SUCESSO!\n');
   } finally {
     server.close();
   }

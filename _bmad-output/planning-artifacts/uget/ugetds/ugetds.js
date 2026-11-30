@@ -290,6 +290,106 @@
       }, 4200);
     },
 
+    /* Menu Dropdown Flutuante de Ações (3 pontinhos — padrão oficial ugetds) */
+    _actionMenuEl: null,
+    _actionMenuTrigger: null,
+    _actionMenuBound: false,
+
+    closeActionMenu() {
+      if (this._actionMenuTrigger) {
+        this._actionMenuTrigger.setAttribute('aria-expanded', 'false');
+        this._actionMenuTrigger = null;
+      }
+      if (this._actionMenuEl) {
+        this._actionMenuEl.classList.remove('is-open');
+        this._actionMenuEl.setAttribute('aria-hidden', 'true');
+        this._actionMenuEl.innerHTML = '';
+      }
+    },
+
+    openActionMenu(triggerBtn, items = []) {
+      if (!triggerBtn) return;
+      const wasSame =
+        this._actionMenuTrigger === triggerBtn &&
+        this._actionMenuEl &&
+        this._actionMenuEl.classList.contains('is-open');
+      this.closeActionMenu();
+      if (wasSame) return;
+
+      if (!this._actionMenuEl) {
+        const menu = document.createElement('div');
+        menu.id = 'ugetActionMenu';
+        menu.className = 'uget-action-menu';
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(menu);
+        this._actionMenuEl = menu;
+      }
+
+      if (!this._actionMenuBound) {
+        this._actionMenuBound = true;
+        document.addEventListener('click', (e) => {
+          if (
+            this._actionMenuEl &&
+            this._actionMenuEl.classList.contains('is-open') &&
+            !this._actionMenuEl.contains(e.target) &&
+            (!this._actionMenuTrigger || !this._actionMenuTrigger.contains(e.target))
+          ) {
+            this.closeActionMenu();
+          }
+        });
+        window.addEventListener('scroll', () => this.closeActionMenu(), true);
+        window.addEventListener('resize', () => this.closeActionMenu());
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && this._actionMenuEl && this._actionMenuEl.classList.contains('is-open')) {
+            this.closeActionMenu();
+          }
+        });
+      }
+
+      this._actionMenuTrigger = triggerBtn;
+      triggerBtn.setAttribute('aria-expanded', 'true');
+      this._actionMenuEl.innerHTML = '';
+
+      items.forEach((item) => {
+        if (item.dividerBefore) {
+          const divider = document.createElement('div');
+          divider.className = 'uget-menu-divider';
+          this._actionMenuEl.appendChild(divider);
+        }
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'menuitem');
+        btn.className = `uget-menu-item${item.danger ? ' is-danger' : ''}`;
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'uget-menu-item-title';
+        titleSpan.textContent = item.label || '';
+        btn.appendChild(titleSpan);
+
+        btn.addEventListener('click', () => {
+          this.closeActionMenu();
+          if (typeof item.onClick === 'function') item.onClick();
+        });
+        this._actionMenuEl.appendChild(btn);
+      });
+
+      this._actionMenuEl.classList.add('is-open');
+      this._actionMenuEl.setAttribute('aria-hidden', 'false');
+
+      const rect = triggerBtn.getBoundingClientRect();
+      const menuW = this._actionMenuEl.offsetWidth || 180;
+      const menuH = this._actionMenuEl.offsetHeight || 140;
+      let left = rect.right - menuW;
+      if (left < 12) left = 12;
+      let top = rect.bottom + 6;
+      if (top + menuH > window.innerHeight - 12) {
+        top = Math.max(12, rect.top - menuH - 6);
+      }
+      this._actionMenuEl.style.left = `${Math.round(left)}px`;
+      this._actionMenuEl.style.top = `${Math.round(top)}px`;
+    },
+
     initCopyTokens() {
       document.querySelectorAll('[data-uget-copy]').forEach((el) => {
         el.style.cursor = 'pointer';

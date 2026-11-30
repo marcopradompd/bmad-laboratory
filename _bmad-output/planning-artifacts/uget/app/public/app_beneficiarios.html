@@ -66,6 +66,33 @@
     }
     .app-view { display: none; }
     .app-view.is-active { display: block; animation: ugetAnimationIn 0.45s var(--uget-ease-gemini) both; }
+    .app-hidden { display: none !important; }
+    .app-auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--uget-bg-subtle);
+      padding: 4px;
+      border-radius: var(--uget-radius-pill);
+      margin-bottom: 20px;
+    }
+    .app-auth-tab {
+      border: 0;
+      background: transparent;
+      color: var(--uget-ink-secondary);
+      font-family: var(--uget-font-display);
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: var(--uget-radius-pill);
+      cursor: pointer;
+      transition: all 0.2s var(--uget-ease-revolut);
+    }
+    .app-auth-tab.is-active {
+      background: var(--uget-navy);
+      color: #FFFFFF;
+      box-shadow: var(--uget-shadow-sm);
+    }
     .club-toggle-card {
       text-align: left;
       padding: 18px 20px;
@@ -212,35 +239,103 @@
       </a>
 
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <select id="locationPreset" class="uget-select" style="width:auto; padding:8px 14px; font-size:0.82rem; border-radius:var(--uget-radius-pill);">
-          <option value="-13.0082,-38.5318">Barra · Salvador</option>
-          <option value="-13.0038,-38.4585">Pituba · Salvador</option>
-          <option value="-13.0124,-38.4918">Rio Vermelho · Salvador</option>
-          <option value="-12.9985,-38.5230">Graça · Salvador</option>
-        </select>
+        <div id="appHeaderControls" class="app-hidden" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <select id="locationPreset" class="uget-select" style="width:auto; padding:8px 14px; font-size:0.82rem; border-radius:var(--uget-radius-pill);">
+            <option value="-13.0082,-38.5318">Barra · Salvador</option>
+            <option value="-13.0038,-38.4585">Pituba · Salvador</option>
+            <option value="-13.0124,-38.4918">Rio Vermelho · Salvador</option>
+            <option value="-12.9985,-38.5230">Graça · Salvador</option>
+          </select>
 
-        <select id="radiusSelect" class="uget-select" style="width:auto; padding:8px 14px; font-size:0.82rem; border-radius:var(--uget-radius-pill);">
-          <option value="1000">Raio 1 km</option>
-          <option value="3000">Raio 3 km</option>
-          <option value="5000" selected>Raio 5 km</option>
-          <option value="15000">Raio 15 km</option>
-        </select>
+          <select id="radiusSelect" class="uget-select" style="width:auto; padding:8px 14px; font-size:0.82rem; border-radius:var(--uget-radius-pill);">
+            <option value="1000">Raio 1 km</option>
+            <option value="3000">Raio 3 km</option>
+            <option value="5000" selected>Raio 5 km</option>
+            <option value="15000">Raio 15 km</option>
+          </select>
 
-        <button id="useRealGpsBtn" type="button" class="uget-btn uget-btn-soft uget-btn-sm">
-          <span data-uget-icon="compass" data-size="16"></span>
-          <span>Meu GPS</span>
-        </button>
+          <button id="useRealGpsBtn" type="button" class="uget-btn uget-btn-soft uget-btn-sm">
+            <span data-uget-icon="compass" data-size="16"></span>
+            <span>Meu GPS</span>
+          </button>
 
-        <button id="simulatePushBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">
-          <span data-uget-icon="bell-smart" data-size="16"></span>
-          <span>Testar Alerta Perto de Mim</span>
-        </button>
+          <button id="simulatePushBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">
+            <span data-uget-icon="bell-smart" data-size="16"></span>
+            <span>Testar Alerta Perto de Mim</span>
+          </button>
+        </div>
 
         <div id="ugetAccountMenuMount"></div>
       </div>
     </div>
   </header>
 
+  <!-- TELA DE LOGIN / CADASTRO DO APP DE CONVENIADOS -->
+  <section id="appAuthView" class="uget-chevron-surface" style="background:var(--uget-mist); min-height:calc(100vh - 68px); padding:56px 0;">
+    <svg class="uget-chevron-left" viewBox="0 0 240 360" fill="none" aria-hidden="true" style="opacity:0.75;">
+      <polygon points="0,40 160,180 0,320 0,255 95,180 0,105" fill="#6B2F8F" opacity="0.92"/>
+      <polygon points="0,120 75,180 0,240" fill="#03223A"/>
+    </svg>
+    <svg class="uget-chevron-right" viewBox="0 0 280 380" fill="none" aria-hidden="true" style="opacity:0.65;">
+      <polygon points="280,10 115,155 280,300 280,232 185,155 280,78" fill="#6B2F8F"/>
+      <polygon points="280,82 205,155 280,228" fill="#03223A"/>
+    </svg>
+
+    <div class="uget-container" style="position:relative; z-index:5; max-width:500px;">
+      <div class="uget-card uget-flashlight" style="padding:36px;">
+        <span class="uget-eyebrow" style="margin-bottom:10px;"><span data-uget-icon="pin-uget" data-size="15"></span> Benefício exclusivo · Seus dados estão protegidos</span>
+        <h1 class="uget-h3" style="margin-bottom:8px;">App do Beneficiário</h1>
+        <p class="uget-text" style="font-size:0.88rem; margin-bottom:22px;">
+          Entre com sua conta de conveniado para descobrir descontos perto de você, gerenciar seus clubes e apresentar seu uGet Pass no caixa.
+        </p>
+
+        <div class="app-auth-tabs" role="tablist" aria-label="Modo de acesso">
+          <button id="authTabLogin" type="button" class="app-auth-tab is-active" role="tab" aria-selected="true">Entrar</button>
+          <button id="authTabRegister" type="button" class="app-auth-tab" role="tab" aria-selected="false">Criar conta</button>
+        </div>
+
+        <form id="appLoginForm" style="display:flex; flex-direction:column; gap:16px;">
+          <div class="uget-field">
+            <label for="appLoginEmail" class="uget-label">E-mail</label>
+            <input id="appLoginEmail" class="uget-input" type="email" required value="associado@uget.app" placeholder="seuemail@exemplo.com.br" />
+          </div>
+          <div class="uget-field">
+            <label for="appLoginPassword" class="uget-label">Senha</label>
+            <input id="appLoginPassword" class="uget-input" type="password" required value="UgetBeneficiarioDemo2026" placeholder="Digite sua senha" />
+          </div>
+          <button type="submit" class="uget-btn uget-btn-brand" style="width:100%;">
+            <span data-uget-icon="verified" data-size="16"></span>
+            <span>Entrar no App</span>
+          </button>
+          <p style="margin:0; font-size:0.76rem; color:var(--uget-ink-muted); text-align:center;">
+            Conta de demonstração pré-preenchida ou utilize um beneficiário cadastrado pelo seu clube.
+          </p>
+        </form>
+
+        <form id="appRegisterForm" class="app-hidden" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="uget-field">
+            <label for="appRegName" class="uget-label">Nome completo</label>
+            <input id="appRegName" class="uget-input" type="text" required placeholder="Ex.: Mariana Silva" />
+          </div>
+          <div class="uget-field">
+            <label for="appRegEmail" class="uget-label">E-mail</label>
+            <input id="appRegEmail" class="uget-input" type="email" required placeholder="mariana@exemplo.com.br" />
+          </div>
+          <div class="uget-field">
+            <label for="appRegPassword" class="uget-label">Criar senha</label>
+            <input id="appRegPassword" class="uget-input" type="password" required placeholder="Mín. 10 caracteres (maiúscula, minúscula e número)" />
+          </div>
+          <button type="submit" class="uget-btn uget-btn-brand" style="width:100%;">
+            <span data-uget-icon="user" data-size="16"></span>
+            <span>Criar minha conta</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTEÚDO PRINCIPAL DO APP (EXIBIDO APÓS LOGIN) -->
+  <div id="appMainShell" class="app-hidden">
   <!-- SUBNAV -->
   <div class="app-subnav">
     <div class="uget-container" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
@@ -505,6 +600,7 @@
       </div>
     </div>
   </section>
+  </div><!-- /#appMainShell -->
 
   <!-- T03 — MODAL DETALHE DO BENEFÍCIO & PARCEIRO (DEEP LINK TARGET) -->
   <div id="detailModal" class="detail-backdrop" role="dialog" aria-modal="true" aria-labelledby="detailPartnerName">

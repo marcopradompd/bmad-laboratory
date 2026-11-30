@@ -257,6 +257,18 @@ export class InMemoryCatalogStore {
     return { ...existing };
   }
 
+  deleteClub(id: string): boolean {
+    if (!this.clubs.has(id)) return false;
+    this.clubs.delete(id);
+    for (const [benId, ben] of this.benefits.entries()) {
+      if (ben.clubId === id) {
+        this.benefits.delete(benId);
+        this.benefitBeneficiaries.delete(benId);
+      }
+    }
+    return true;
+  }
+
   getPartnerById(id: string): PartnerRecord | null {
     return this.partners.get(id) || null;
   }
@@ -280,15 +292,42 @@ export class InMemoryCatalogStore {
 
   updatePartner(
     id: string,
-    patch: Partial<Pick<PartnerRecord, 'name' | 'description' | 'phone' | 'website'>>
+    patch: Partial<Pick<PartnerRecord, 'name' | 'category' | 'description' | 'phone' | 'whatsapp' | 'website'>>
   ): PartnerRecord | null {
     const existing = this.partners.get(id);
     if (!existing) return null;
     if (patch.name !== undefined) existing.name = patch.name;
+    if (patch.category !== undefined) existing.category = patch.category;
     if (patch.description !== undefined) existing.description = patch.description;
     if (patch.phone !== undefined) existing.phone = patch.phone;
+    if (patch.whatsapp !== undefined) existing.whatsapp = patch.whatsapp;
     if (patch.website !== undefined) existing.website = patch.website;
     return { ...existing };
+  }
+
+  updatePrimaryUnit(
+    partnerId: string,
+    patch: Partial<Pick<PartnerUnitRecord, 'unitName' | 'address' | 'neighborhood' | 'city' | 'state' | 'lat' | 'lon'>>
+  ): PartnerUnitRecord | null {
+    const existing = Array.from(this.units.values()).find((u) => u.partnerId === partnerId);
+    if (!existing) return null;
+    Object.assign(existing, patch);
+    return { ...existing };
+  }
+
+  deletePartner(id: string): boolean {
+    if (!this.partners.has(id)) return false;
+    this.partners.delete(id);
+    for (const [unitId, unit] of this.units.entries()) {
+      if (unit.partnerId === id) this.units.delete(unitId);
+    }
+    for (const [benId, ben] of this.benefits.entries()) {
+      if (ben.partnerId === id) {
+        this.benefits.delete(benId);
+        this.benefitBeneficiaries.delete(benId);
+      }
+    }
+    return true;
   }
 
   listUnitsByPartner(partnerId: string): PartnerUnitRecord[] {

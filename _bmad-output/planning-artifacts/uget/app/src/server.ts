@@ -59,8 +59,12 @@ import {
 import {
   adminCreateClub,
   adminCreatePartner,
+  adminDeleteClub,
+  adminDeletePartner,
   adminToggleClubStatus,
   adminTogglePartnerStatus,
+  adminUpdateClub,
+  adminUpdatePartner,
   getAdminDirectory
 } from './services/adminOnboardingService.ts';
 import { ROLES } from './types/security.ts';
@@ -788,6 +792,31 @@ export function createUgetServer(): http.Server {
         return;
       }
 
+      const adminClubMatch = pathname.match(/^\/api\/v1\/admin\/clubs\/([a-zA-Z0-9_-]+)$/);
+      if (adminClubMatch && (method === 'PUT' || method === 'PATCH')) {
+        const body = await readJsonBody(req);
+        const updated = await adminUpdateClub(
+          actor,
+          adminClubMatch[1],
+          {
+            name: body.name !== undefined ? String(body.name) : undefined,
+            segment: body.segment !== undefined ? String(body.segment) : undefined,
+            membersEstimate: body.membersEstimate !== undefined ? Number(body.membersEstimate) : undefined,
+            managerEmail: body.managerEmail ? String(body.managerEmail) : undefined,
+            managerPassword: body.managerPassword ? String(body.managerPassword) : undefined
+          },
+          { ip: clientIp, correlationId }
+        );
+        sendJson(res, 200, updated);
+        return;
+      }
+
+      if (adminClubMatch && method === 'DELETE') {
+        const deleted = adminDeleteClub(actor, adminClubMatch[1], { ip: clientIp, correlationId });
+        sendJson(res, 200, deleted);
+        return;
+      }
+
       if (pathname === '/api/v1/admin/partners' && method === 'POST') {
         const body = await readJsonBody(req);
         const created = await adminCreatePartner(
@@ -824,6 +853,35 @@ export function createUgetServer(): http.Server {
           { ip: clientIp, correlationId }
         );
         sendJson(res, 200, { partner });
+        return;
+      }
+
+      const adminPartnerMatch = pathname.match(/^\/api\/v1\/admin\/partners\/([a-zA-Z0-9_-]+)$/);
+      if (adminPartnerMatch && (method === 'PUT' || method === 'PATCH')) {
+        const body = await readJsonBody(req);
+        const updated = await adminUpdatePartner(
+          actor,
+          adminPartnerMatch[1],
+          {
+            name: body.name !== undefined ? String(body.name) : undefined,
+            category: body.category !== undefined ? String(body.category) : undefined,
+            phone: body.phone !== undefined ? String(body.phone) : undefined,
+            address: body.address !== undefined ? String(body.address) : undefined,
+            neighborhood: body.neighborhood !== undefined ? String(body.neighborhood) : undefined,
+            lat: body.lat !== undefined ? Number(body.lat) : undefined,
+            lon: body.lon !== undefined ? Number(body.lon) : undefined,
+            managerEmail: body.managerEmail ? String(body.managerEmail) : undefined,
+            managerPassword: body.managerPassword ? String(body.managerPassword) : undefined
+          },
+          { ip: clientIp, correlationId }
+        );
+        sendJson(res, 200, updated);
+        return;
+      }
+
+      if (adminPartnerMatch && method === 'DELETE') {
+        const deleted = adminDeletePartner(actor, adminPartnerMatch[1], { ip: clientIp, correlationId });
+        sendJson(res, 200, deleted);
         return;
       }
 
@@ -909,6 +967,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       password: 'UgetPartnerDemoPassword2026',
       role: ROLES.PARTNER_MANAGER,
       tenantId: 'ptr-drogaria-vida',
+      acceptTerms: true
+    }).catch(() => {}),
+    registerUser({
+      name: 'Associado uGet',
+      email: 'associado@uget.app',
+      password: 'UgetBeneficiarioDemo2026',
+      role: ROLES.USER_ASSOCIATE,
       acceptTerms: true
     }).catch(() => {})
   ]).finally(() => {

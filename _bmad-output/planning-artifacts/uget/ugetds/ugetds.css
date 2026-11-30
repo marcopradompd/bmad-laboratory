@@ -907,7 +907,7 @@ body.uget-body ::selection {
   gap: 10px;
 }
 
-/* Botão 3 Pontinhos (Kebab Menu) */
+/* Botão 3 Pontinhos (Kebab Menu) + Dropdown Flutuante de Ações */
 .uget-kebab-btn {
   width: 36px;
   height: 36px;
@@ -922,10 +922,32 @@ body.uget-body ::selection {
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
-.uget-kebab-btn:hover {
+.uget-kebab-btn:hover,
+.uget-kebab-btn[aria-expanded="true"] {
   background: var(--uget-purple-soft);
   border-color: var(--uget-purple);
   color: var(--uget-purple-dark);
+}
+
+.uget-action-menu {
+  position: fixed;
+  z-index: 140;
+  min-width: 176px;
+  background: var(--uget-bg-surface);
+  border: 1px solid var(--uget-border);
+  border-radius: var(--uget-radius-lg);
+  box-shadow: var(--uget-shadow-lg);
+  padding: 6px;
+  display: none;
+}
+
+.uget-action-menu.is-open {
+  display: block;
+  animation: ugetAnimationIn 0.18s var(--uget-ease-gemini) both;
+}
+
+.uget-action-menu .uget-menu-item.is-danger .uget-menu-item-title {
+  color: var(--uget-error-ink);
 }
 
 /* ============================================================================

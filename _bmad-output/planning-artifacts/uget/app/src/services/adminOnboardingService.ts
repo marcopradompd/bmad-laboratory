@@ -138,6 +138,84 @@ export function adminToggleClubStatus(
   return club;
 }
 
+export async function adminUpdateClub(
+  actor: AccessTokenPayload,
+  clubId: string,
+  input: {
+    name?: string;
+    segment?: string;
+    membersEstimate?: number;
+    managerEmail?: string;
+    managerPassword?: string;
+  },
+  ctx: { ip: string; correlationId: string }
+) {
+  assertAdmin(actor);
+  const existing = catalogStore.getClubById(clubId);
+  if (!existing) throw new Error('VALIDATION:Clube não encontrado.');
+
+  const name = input.name !== undefined ? sanitizeText(input.name, 80) : existing.name;
+  const segment = input.segment !== undefined ? sanitizeText(input.segment, 60) : existing.segment;
+  if (name.length < 3 || segment.length < 3) {
+    throw new Error('VALIDATION:Informe nome e segmento válidos para o clube.');
+  }
+  const membersEstimate =
+    input.membersEstimate !== undefined
+      ? Math.max(0, Math.round(Number(input.membersEstimate || 0)))
+      : existing.membersEstimate;
+
+  const club = catalogStore.updateClub(clubId, { name, segment, membersEstimate });
+  if (!club) throw new Error('VALIDATION:Clube não encontrado.');
+
+  let managerCreated = false;
+  if (input.managerEmail && input.managerPassword) {
+    await registerUser({
+      name: `Gestor ${name}`,
+      email: input.managerEmail,
+      password: input.managerPassword,
+      role: ROLES.CLUB_MANAGER,
+      tenantId: club.id,
+      acceptTerms: true,
+      ip: ctx.ip,
+      correlationId: ctx.correlationId
+    });
+    managerCreated = true;
+  }
+
+  recordAudit({
+    correlationId: ctx.correlationId,
+    actorId: actor.sub,
+    actorRole: actor.role,
+    action: 'ADMIN_CLUB_UPDATED',
+    resource: `club:${clubId}`,
+    status: 'SUCCESS',
+    ip: ctx.ip,
+    metadata: { managerCreated }
+  });
+
+  return { club, managerCreated };
+}
+
+export function adminDeleteClub(
+  actor: AccessTokenPayload,
+  clubId: string,
+  ctx: { ip: string; correlationId: string }
+) {
+  assertAdmin(actor);
+  const deleted = catalogStore.deleteClub(clubId);
+  if (!deleted) throw new Error('VALIDATION:Clube não encontrado.');
+  recordAudit({
+    correlationId: ctx.correlationId,
+    actorId: actor.sub,
+    actorRole: actor.role,
+    action: 'ADMIN_CLUB_DELETED',
+    resource: `club:${clubId}`,
+    status: 'SUCCESS',
+    ip: ctx.ip
+  });
+  return { deleted: true, id: clubId };
+}
+
 export async function adminCreatePartner(
   actor: AccessTokenPayload,
   input: {
@@ -251,4 +329,115 @@ export function adminTogglePartnerStatus(
     metadata: { isActive }
   });
   return partner;
+}
+
+export async function adminUpdatePartner(
+  actor: AccessTokenPayload,
+  partnerId: string,
+  input: {
+    name?: string;
+    category?: string;
+    phone?: string;
+    address?: string;
+    neighborhood?: string;
+    lat?: number;
+    lon?: number;
+    managerEmail?: string;
+    managerPassword?: string;
+  },
+  ctx: { ip: string; correlationId: string }
+) {
+  assertAdmin(actor);
+  const existing = catalogStore.getPartnerById(partnerId);
+  if (!existing) throw new Error('VALIDATION:Parceiro não encontrado.');
+
+  const name = input.name !== undefined ? sanitizeText(input.name, 90) : existing.name;
+  const category =
+    input.category && VALID_CATEGORIES.includes(input.category as BenefitCategory)
+      ? (input.category as BenefitCategory)
+      : existing.category;
+  if (name.length < 3) {
+    throw new Error('VALIDATION:Informe um nome válido para o parceiro.');
+  }
+
+  const phone = input.phone !== undefined ? sanitizeText(input.phone, 25) : existing.phone;
+  const partner = catalogStore.updatePartner(partnerId, {
+    name,
+    category,
+    phone,
+    whatsapp: phone ? phone.replace(/\D/g, '') : existing.whatsapp
+  });
+  if (!partner) throw new Error('VALIDATION:Parceiro não encontrado.');
+
+  const unitPatch: {
+    address?: string;
+    neighborhood?: string;
+    unitName?: string;
+    lat?: number;
+    lon?: number;
+  } = {};
+  if (input.address !== undefined) {
+    const cleanAddress = sanitizeText(input.address, 120);
+    if (cleanAddress.length < 4) throw new Error('VALIDATION:Informe um endereço válido para o parceiro.');
+    unitPatch.address = cleanAddress;
+  }
+  if (input.neighborhood !== undefined) {
+    const cleanNeighborhood = sanitizeText(input.neighborhood, 60);
+    if (cleanNeighborhood.length >= 2) {
+      unitPatch.neighborhood = cleanNeighborhood;
+      unitPatch.unitName = `Unidade ${cleanNeighborhood}`;
+    }
+  }
+  if (input.lat !== undefined && Number.isFinite(Number(input.lat))) unitPatch.lat = Number(input.lat);
+  if (input.lon !== undefined && Number.isFinite(Number(input.lon))) unitPatch.lon = Number(input.lon);
+
+  const unit = Object.keys(unitPatch).length > 0 ? catalogStore.updatePrimaryUnit(partnerId, unitPatch) : null;
+
+  let managerCreated = false;
+  if (input.managerEmail && input.managerPassword) {
+    await registerUser({
+      name: `Gestor ${name}`,
+      email: input.managerEmail,
+      password: input.managerPassword,
+      role: ROLES.PARTNER_MANAGER,
+      tenantId: partner.id,
+      acceptTerms: true,
+      ip: ctx.ip,
+      correlationId: ctx.correlationId
+    });
+    managerCreated = true;
+  }
+
+  recordAudit({
+    correlationId: ctx.correlationId,
+    actorId: actor.sub,
+    actorRole: actor.role,
+    action: 'ADMIN_PARTNER_UPDATED',
+    resource: `partner:${partnerId}`,
+    status: 'SUCCESS',
+    ip: ctx.ip,
+    metadata: { category, managerCreated }
+  });
+
+  return { partner, unit, managerCreated };
+}
+
+export function adminDeletePartner(
+  actor: AccessTokenPayload,
+  partnerId: string,
+  ctx: { ip: string; correlationId: string }
+) {
+  assertAdmin(actor);
+  const deleted = catalogStore.deletePartner(partnerId);
+  if (!deleted) throw new Error('VALIDATION:Parceiro não encontrado.');
+  recordAudit({
+    correlationId: ctx.correlationId,
+    actorId: actor.sub,
+    actorRole: actor.role,
+    action: 'ADMIN_PARTNER_DELETED',
+    resource: `partner:${partnerId}`,
+    status: 'SUCCESS',
+    ip: ctx.ip
+  });
+  return { deleted: true, id: partnerId };
 }

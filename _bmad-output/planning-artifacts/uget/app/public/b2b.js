@@ -234,68 +234,34 @@
     els.confirmModal.classList.remove('is-open');
   }
 
-  /* ==================== MENU 3 PONTINHOS FLUTUANTE ==================== */
+  /* ==================== MENU 3 PONTINHOS FLUTUANTE (OFICIAL UGETDS) ==================== */
   function closeRowActionMenu() {
-    if (state.openRowMenuTrigger) {
-      state.openRowMenuTrigger.setAttribute('aria-expanded', 'false');
-      state.openRowMenuTrigger = null;
+    if (window.UgetDS && typeof window.UgetDS.closeActionMenu === 'function') {
+      window.UgetDS.closeActionMenu();
     }
-    els.rowActionMenu.classList.remove('is-open');
-    els.rowActionMenu.innerHTML = '';
   }
 
   function openRowActionMenu(triggerBtn, benefit) {
-    const wasSame = state.openRowMenuTrigger === triggerBtn;
-    closeRowActionMenu();
-    if (wasSame) return;
-
-    state.openRowMenuTrigger = triggerBtn;
-    triggerBtn.setAttribute('aria-expanded', 'true');
-
-    const statusBtnHtml = benefit.isActive
-      ? '<button type="button" class="uget-menu-item" role="menuitem" data-row-action="pause"><span class="uget-menu-item-title">Pausar</span></button>'
-      : '<button type="button" class="uget-menu-item" role="menuitem" data-row-action="reactivate"><span class="uget-menu-item-title">Reativar</span></button>';
-
-    els.rowActionMenu.innerHTML = `
-      <button type="button" class="uget-menu-item" role="menuitem" data-row-action="edit">
-        <span class="uget-menu-item-title">Editar</span>
-      </button>
-      ${statusBtnHtml}
-      <div class="uget-menu-divider"></div>
-      <button type="button" class="uget-menu-item is-danger" role="menuitem" data-row-action="delete">
-        <span class="uget-menu-item-title" style="color:var(--uget-error-ink);">Excluir</span>
-      </button>
-    `;
-
-    els.rowActionMenu.classList.add('is-open');
-
-    // Posicionamento fixo via getBoundingClientRect() para nunca cortar no overflow da tabela
-    const rect = triggerBtn.getBoundingClientRect();
-    const menuW = els.rowActionMenu.offsetWidth || 180;
-    const menuH = els.rowActionMenu.offsetHeight || 140;
-    let left = rect.right - menuW;
-    if (left < 12) left = 12;
-    let top = rect.bottom + 6;
-    if (top + menuH > window.innerHeight - 12) {
-      top = Math.max(12, rect.top - menuH - 6);
-    }
-    els.rowActionMenu.style.left = `${Math.round(left)}px`;
-    els.rowActionMenu.style.top = `${Math.round(top)}px`;
-
-    els.rowActionMenu.querySelectorAll('[data-row-action]').forEach((itemBtn) => {
-      itemBtn.addEventListener('click', () => {
-        const action = itemBtn.getAttribute('data-row-action');
-        closeRowActionMenu();
-        if (action === 'edit') handleEditBenefit(benefit);
-        else if (action === 'pause') handleToggleBenefitStatus(benefit, false);
-        else if (action === 'reactivate') handleToggleBenefitStatus(benefit, true);
-        else if (action === 'delete') {
+    if (!window.UgetDS || typeof window.UgetDS.openActionMenu !== 'function') return;
+    window.UgetDS.openActionMenu(triggerBtn, [
+      {
+        label: 'Editar',
+        onClick: () => handleEditBenefit(benefit)
+      },
+      {
+        label: benefit.isActive ? 'Pausar' : 'Reativar',
+        onClick: () => handleToggleBenefitStatus(benefit, !benefit.isActive)
+      },
+      {
+        label: 'Excluir',
+        danger: true,
+        dividerBefore: true,
+        onClick: () =>
           openConfirmDialog('Deseja seguir com a exclusão deste convênio?', () =>
             handleDeleteBenefit(benefit)
-          );
-        }
-      });
-    });
+          )
+      }
+    ]);
   }
 
   /* ==================== WIZARD MULTI-STEP ==================== */
@@ -711,13 +677,13 @@
   }
 
   function renderBenefitsTable(benefits) {
-    els.benefitsTableCount.textContent = `${benefits.length} convênio(s)`;
+    els.benefitsTableCount.textContent = `${benefits.length} ${benefits.length === 1 ? 'item' : 'itens'}`;
     els.benefitsBody.innerHTML = '';
 
     if (benefits.length === 0) {
       const tr = document.createElement('tr');
       tr.innerHTML =
-        '<td colspan="5" style="text-align:center; padding:28px; color:var(--uget-ink-muted);">Nenhum convênio cadastrado ainda. Clique em "Novo convênio" para começar.</td>';
+        '<td colspan="5" style="text-align:center; padding:28px; color:var(--uget-ink-muted);">Nenhum convênio cadastrado ainda. Clique em "Criar novo convênio" para começar.</td>';
       els.benefitsBody.appendChild(tr);
       return;
     }

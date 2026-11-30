@@ -569,7 +569,7 @@
             </div>
 
             <div style="display:flex; align-items:center; gap:10px;">
-              <button type="button" class="uget-kebab-btn" aria-label="Menu de 3 pontinhos" onclick="UgetDS.toast({ variant: 'geo', title: 'Menu de Ações (3 pontinhos)', message: 'Usado nas tabelas para Editar, Pausar, Reativar e Excluir.' })">
+              <button type="button" class="uget-kebab-btn" aria-label="Menu de ações (3 pontinhos)" aria-haspopup="menu" aria-expanded="false" onclick="event.stopPropagation(); UgetDS.openActionMenu(this, [{ label: 'Editar', onClick: () => UgetDS.toast({ variant: 'geo', title: 'Ação: Editar', message: 'Abre o modal de edição do registro.' }) }, { label: 'Pausar', onClick: () => UgetDS.toast({ variant: 'warning', title: 'Ação: Pausar', message: 'Alterna o status para pausado.' }) }, { label: 'Excluir', danger: true, dividerBefore: true, onClick: () => UgetDS.toast({ variant: 'error', title: 'Ação: Excluir', message: 'Abre o dialog de confirmação antes de excluir.' }) }])">
                 <span data-uget-icon="more-vertical" data-size="16"></span>
               </button>
               <button type="button" class="uget-btn uget-btn-navy uget-btn-sm" onclick="document.getElementById('dsDemoModal').classList.add('is-open')">

@@ -10,7 +10,6 @@
   <link rel="stylesheet" href="../../ugetds/ugetds.css" />
   <style>
     .adm-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 26px; }
-    .adm-two-col { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 24px; align-items: start; }
     .adm-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     .adm-table th {
       text-align: left;
@@ -27,12 +26,27 @@
       vertical-align: middle;
     }
     .adm-hidden { display: none !important; }
+    .adm-table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .adm-form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Modal & Dialog de Confirmação sobreposto */
+    .adm-modal-sheet { max-width: 600px; }
+    .adm-confirm-backdrop { z-index: 185; }
+    .adm-confirm-sheet { max-width: 440px; }
+
     @media (max-width: 960px) {
       .adm-kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .adm-two-col { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
       .adm-kpi-grid { grid-template-columns: 1fr; }
+      .adm-form-grid-2 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -149,145 +163,208 @@
 
         <!-- ABA 1: CLUBES -->
         <section class="uget-tab-panel is-active" role="tabpanel" data-tab-panel="adm-tab-clubs">
-          <div class="adm-two-col">
-            <div class="uget-card uget-flashlight" style="padding:28px;">
-              <span class="uget-eyebrow" style="margin-bottom:8px;">Novo Clube ou Associação</span>
-              <h3 class="uget-h4" style="margin-bottom:16px;">Cadastrar Clube</h3>
-              <form id="createClubForm" style="display:flex; flex-direction:column; gap:14px;">
-                <div class="uget-field">
-                  <label for="clubNameInput" class="uget-label">Nome da instituição</label>
-                  <input id="clubNameInput" class="uget-input" type="text" placeholder="Ex.: Sindicato dos Engenheiros" required />
-                </div>
-                <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:12px;">
-                  <div class="uget-field">
-                    <label for="clubSegmentInput" class="uget-label">Segmento</label>
-                    <input id="clubSegmentInput" class="uget-input" type="text" placeholder="Ex.: Entidade de Classe" required />
-                  </div>
-                  <div class="uget-field">
-                    <label for="clubMembersInput" class="uget-label">Associados (est.)</label>
-                    <input id="clubMembersInput" class="uget-input" type="number" min="10" value="5000" />
-                  </div>
-                </div>
-                <div style="border-top:1px solid var(--uget-border-subtle); padding-top:14px;">
-                  <span style="display:block; font-size:0.78rem; font-weight:700; color:var(--uget-purple-dark); margin-bottom:10px;">Acesso do Gestor (opcional)</span>
-                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-                    <div class="uget-field">
-                      <label for="clubMgrEmail" class="uget-label">E-mail do gestor</label>
-                      <input id="clubMgrEmail" class="uget-input" type="email" placeholder="gestor@clube.com.br" />
-                    </div>
-                    <div class="uget-field">
-                      <label for="clubMgrPass" class="uget-label">Senha inicial</label>
-                      <input id="clubMgrPass" class="uget-input" type="password" placeholder="Mín. 10 caracteres" />
-                    </div>
-                  </div>
-                </div>
-                <button type="submit" class="uget-btn uget-btn-brand" style="align-self:flex-start;">
-                  <span data-uget-icon="verified" data-size="16"></span>
-                  <span>Salvar Clube</span>
-                </button>
-              </form>
+          <div class="uget-card" style="padding:26px; overflow-x:auto;">
+            <div class="adm-table-header">
+              <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <h3 class="uget-h4" style="margin:0;">Clubes e Associações cadastradas</h3>
+                <span class="uget-badge uget-badge-purple uget-mono" id="clubsTableCount">0 itens</span>
+              </div>
+              <button id="openNewClubBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">
+                <span data-uget-icon="plus" data-size="15"></span>
+                <span>Adicionar novo Clube ou associação</span>
+              </button>
             </div>
-
-            <div class="uget-card" style="padding:26px; overflow-x:auto;">
-              <h3 class="uget-h4" style="margin-bottom:14px;">Clubes Cadastrados</h3>
-              <table class="adm-table">
-                <thead>
-                  <tr>
-                    <th>Clube</th>
-                    <th>Segmento</th>
-                    <th>Status</th>
-                    <th>Ação</th>
-                  </tr>
-                </thead>
-                <tbody id="admClubsBody"></tbody>
-              </table>
-            </div>
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th>Clube</th>
+                  <th>Segmento</th>
+                  <th>Status</th>
+                  <th style="width:72px; text-align:right;">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="admClubsBody"></tbody>
+            </table>
           </div>
         </section>
 
         <!-- ABA 2: PARCEIROS -->
         <section class="uget-tab-panel" role="tabpanel" data-tab-panel="adm-tab-partners" hidden>
-          <div class="adm-two-col">
-            <div class="uget-card uget-flashlight" style="padding:28px;">
-              <span class="uget-eyebrow" style="margin-bottom:8px;">Novo Estabelecimento Conveniado</span>
-              <h3 class="uget-h4" style="margin-bottom:16px;">Cadastrar Parceiro e Unidade</h3>
-              <form id="createPartnerForm" style="display:flex; flex-direction:column; gap:14px;">
-                <div style="display:grid; grid-template-columns:1.3fr 0.7fr; gap:12px;">
-                  <div class="uget-field">
-                    <label for="ptrNameInput" class="uget-label">Nome do estabelecimento</label>
-                    <input id="ptrNameInput" class="uget-input" type="text" placeholder="Ex.: Padaria Sol da Barra" required />
-                  </div>
-                  <div class="uget-field">
-                    <label for="ptrCategorySelect" class="uget-label">Categoria</label>
-                    <select id="ptrCategorySelect" class="uget-select">
-                      <option value="Saúde">Saúde</option>
-                      <option value="Gastronomia">Gastronomia</option>
-                      <option value="Bem-Estar">Bem-Estar</option>
-                      <option value="Educação">Educação</option>
-                      <option value="Serviços">Serviços</option>
-                      <option value="Varejo">Varejo</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="uget-field">
-                  <label for="ptrAddressInput" class="uget-label">Endereço da unidade</label>
-                  <input id="ptrAddressInput" class="uget-input" type="text" placeholder="Ex.: Av. Oceânica, 850" required />
-                </div>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-                  <div class="uget-field">
-                    <label for="ptrNeighborhoodSelect" class="uget-label">Bairro (Salvador/BA)</label>
-                    <select id="ptrNeighborhoodSelect" class="uget-select">
-                      <option value="Barra|-13.0090|-38.5310">Barra</option>
-                      <option value="Pituba|-13.0038|-38.4585">Pituba</option>
-                      <option value="Rio Vermelho|-13.0124|-38.4918">Rio Vermelho</option>
-                      <option value="Graça|-12.9985|-38.5230">Graça</option>
-                      <option value="Caminho das Árvores|-12.9810|-38.4565">Caminho das Árvores</option>
-                    </select>
-                  </div>
-                  <div class="uget-field">
-                    <label for="ptrPhoneInput" class="uget-label">Telefone</label>
-                    <input id="ptrPhoneInput" class="uget-input" type="text" placeholder="+55 71 3333-0000" />
-                  </div>
-                </div>
-                <div style="border-top:1px solid var(--uget-border-subtle); padding-top:14px;">
-                  <span style="display:block; font-size:0.78rem; font-weight:700; color:var(--uget-purple-dark); margin-bottom:10px;">Acesso do Gestor da Loja (opcional)</span>
-                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-                    <div class="uget-field">
-                      <label for="ptrMgrEmail" class="uget-label">E-mail do gestor</label>
-                      <input id="ptrMgrEmail" class="uget-input" type="email" placeholder="gerente@loja.com.br" />
-                    </div>
-                    <div class="uget-field">
-                      <label for="ptrMgrPass" class="uget-label">Senha inicial</label>
-                      <input id="ptrMgrPass" class="uget-input" type="password" placeholder="Mín. 10 caracteres" />
-                    </div>
-                  </div>
-                </div>
-                <button type="submit" class="uget-btn uget-btn-navy" style="align-self:flex-start;">
-                  <span data-uget-icon="store" data-size="16"></span>
-                  <span>Salvar Parceiro</span>
-                </button>
-              </form>
+          <div class="uget-card" style="padding:26px; overflow-x:auto;">
+            <div class="adm-table-header">
+              <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <h3 class="uget-h4" style="margin:0;">Parceiros cadastrados</h3>
+                <span class="uget-badge uget-badge-purple uget-mono" id="partnersTableCount">0 itens</span>
+              </div>
+              <button id="openNewPartnerBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">
+                <span data-uget-icon="plus" data-size="15"></span>
+                <span>Adicionar novo parceiro</span>
+              </button>
             </div>
-
-            <div class="uget-card" style="padding:26px; overflow-x:auto;">
-              <h3 class="uget-h4" style="margin-bottom:14px;">Parceiros Cadastrados</h3>
-              <table class="adm-table">
-                <thead>
-                  <tr>
-                    <th>Estabelecimento</th>
-                    <th>Categoria</th>
-                    <th>Status</th>
-                    <th>Ação</th>
-                  </tr>
-                </thead>
-                <tbody id="admPartnersBody"></tbody>
-              </table>
-            </div>
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th>Estabelecimento</th>
+                  <th>Categoria</th>
+                  <th>Status</th>
+                  <th style="width:72px; text-align:right;">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="admPartnersBody"></tbody>
+            </table>
           </div>
         </section>
       </div>
     </div>
   </main>
+
+  <!-- MODAL: CADASTRO / EDIÇÃO DE CLUBE OU ASSOCIAÇÃO -->
+  <div id="clubModalBackdrop" class="uget-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="clubModalTitle">
+    <div class="uget-modal-sheet adm-modal-sheet">
+      <div style="padding:22px 28px; background:var(--uget-gradient-navy); color:#fff; display:flex; justify-content:space-between; align-items:flex-start; gap:14px;">
+        <div>
+          <span class="uget-eyebrow" style="color:#E9D5FF; margin-bottom:4px;">Gestão da Rede uGet</span>
+          <h3 id="clubModalTitle" class="uget-h4" style="color:#fff; margin:0;">Novo Clube ou Associação</h3>
+        </div>
+        <button id="clubModalCloseBtn" type="button" class="uget-btn uget-btn-soft uget-btn-sm" aria-label="Fechar modal" style="min-height:36px; padding:0 14px;">✕</button>
+      </div>
+
+      <form id="createClubForm" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+        <div class="uget-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="uget-field">
+            <label for="clubNameInput" class="uget-label">Nome da instituição *</label>
+            <input id="clubNameInput" class="uget-input" type="text" placeholder="Ex.: Sindicato dos Engenheiros" required />
+          </div>
+          <div class="adm-form-grid-2">
+            <div class="uget-field">
+              <label for="clubSegmentInput" class="uget-label">Segmento *</label>
+              <input id="clubSegmentInput" class="uget-input" type="text" placeholder="Ex.: Entidade de Classe" required />
+            </div>
+            <div class="uget-field">
+              <label for="clubMembersInput" class="uget-label">Associados (est.)</label>
+              <input id="clubMembersInput" class="uget-input" type="number" min="10" value="5000" />
+            </div>
+          </div>
+          <div style="border-top:1px solid var(--uget-border-subtle); padding-top:14px;">
+            <span style="display:block; font-size:0.78rem; font-weight:700; color:var(--uget-purple-dark); margin-bottom:10px;">Acesso do Gestor (opcional)</span>
+            <div class="adm-form-grid-2">
+              <div class="uget-field">
+                <label for="clubMgrEmail" class="uget-label">E-mail do gestor</label>
+                <input id="clubMgrEmail" class="uget-input" type="email" placeholder="gestor@clube.com.br" />
+              </div>
+              <div class="uget-field">
+                <label for="clubMgrPass" class="uget-label">Senha inicial</label>
+                <input id="clubMgrPass" class="uget-input" type="password" placeholder="Mín. 10 caracteres" />
+              </div>
+            </div>
+            <p id="clubMgrHint" style="margin:8px 0 0; font-size:0.74rem; color:var(--uget-ink-muted);"></p>
+          </div>
+        </div>
+
+        <div class="uget-modal-footer">
+          <button id="clubModalCancelBtn" type="button" class="uget-btn uget-btn-outline uget-btn-sm">Cancelar</button>
+          <button id="clubModalSubmitBtn" type="submit" class="uget-btn uget-btn-brand uget-btn-sm">
+            <span data-uget-icon="check" data-size="15"></span>
+            <span>Salvar clube ou associação</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CADASTRO / EDIÇÃO DE PARCEIRO -->
+  <div id="partnerModalBackdrop" class="uget-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="partnerModalTitle">
+    <div class="uget-modal-sheet adm-modal-sheet">
+      <div style="padding:22px 28px; background:var(--uget-gradient-navy); color:#fff; display:flex; justify-content:space-between; align-items:flex-start; gap:14px;">
+        <div>
+          <span class="uget-eyebrow" style="color:#E9D5FF; margin-bottom:4px;">Rede de Estabelecimentos</span>
+          <h3 id="partnerModalTitle" class="uget-h4" style="color:#fff; margin:0;">Novo Estabelecimento Conveniado</h3>
+        </div>
+        <button id="partnerModalCloseBtn" type="button" class="uget-btn uget-btn-soft uget-btn-sm" aria-label="Fechar modal" style="min-height:36px; padding:0 14px;">✕</button>
+      </div>
+
+      <form id="createPartnerForm" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+        <div class="uget-modal-body" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="adm-form-grid-2">
+            <div class="uget-field">
+              <label for="ptrNameInput" class="uget-label">Nome do estabelecimento *</label>
+              <input id="ptrNameInput" class="uget-input" type="text" placeholder="Ex.: Padaria Sol da Barra" required />
+            </div>
+            <div class="uget-field">
+              <label for="ptrCategorySelect" class="uget-label">Categoria</label>
+              <select id="ptrCategorySelect" class="uget-select">
+                <option value="Saúde">Saúde</option>
+                <option value="Gastronomia">Gastronomia</option>
+                <option value="Bem-Estar">Bem-Estar</option>
+                <option value="Educação">Educação</option>
+                <option value="Serviços">Serviços</option>
+                <option value="Varejo">Varejo</option>
+              </select>
+            </div>
+          </div>
+          <div class="uget-field">
+            <label for="ptrAddressInput" class="uget-label">Endereço da unidade *</label>
+            <input id="ptrAddressInput" class="uget-input" type="text" placeholder="Ex.: Av. Oceânica, 850" required />
+          </div>
+          <div class="adm-form-grid-2">
+            <div class="uget-field">
+              <label for="ptrNeighborhoodSelect" class="uget-label">Bairro (Salvador/BA)</label>
+              <select id="ptrNeighborhoodSelect" class="uget-select">
+                <option value="Barra|-13.0090|-38.5310">Barra</option>
+                <option value="Pituba|-13.0038|-38.4585">Pituba</option>
+                <option value="Rio Vermelho|-13.0124|-38.4918">Rio Vermelho</option>
+                <option value="Graça|-12.9985|-38.5230">Graça</option>
+                <option value="Caminho das Árvores|-12.9810|-38.4565">Caminho das Árvores</option>
+                <option value="Chame-Chame|-13.0067|-38.5236">Chame-Chame</option>
+              </select>
+            </div>
+            <div class="uget-field">
+              <label for="ptrPhoneInput" class="uget-label">Telefone</label>
+              <input id="ptrPhoneInput" class="uget-input" type="text" placeholder="+55 71 3333-0000" />
+            </div>
+          </div>
+          <div style="border-top:1px solid var(--uget-border-subtle); padding-top:14px;">
+            <span style="display:block; font-size:0.78rem; font-weight:700; color:var(--uget-purple-dark); margin-bottom:10px;">Acesso do Gestor da Loja (opcional)</span>
+            <div class="adm-form-grid-2">
+              <div class="uget-field">
+                <label for="ptrMgrEmail" class="uget-label">E-mail do gestor</label>
+                <input id="ptrMgrEmail" class="uget-input" type="email" placeholder="gerente@loja.com.br" />
+              </div>
+              <div class="uget-field">
+                <label for="ptrMgrPass" class="uget-label">Senha inicial</label>
+                <input id="ptrMgrPass" class="uget-input" type="password" placeholder="Mín. 10 caracteres" />
+              </div>
+            </div>
+            <p id="ptrMgrHint" style="margin:8px 0 0; font-size:0.74rem; color:var(--uget-ink-muted);"></p>
+          </div>
+        </div>
+
+        <div class="uget-modal-footer">
+          <button id="partnerModalCancelBtn" type="button" class="uget-btn uget-btn-outline uget-btn-sm">Cancelar</button>
+          <button id="partnerModalSubmitBtn" type="submit" class="uget-btn uget-btn-brand uget-btn-sm">
+            <span data-uget-icon="check" data-size="15"></span>
+            <span>Salvar parceiro</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DIALOG DE CONFIRMAÇÃO SOBREPOSTO -->
+  <div id="admConfirmBackdrop" class="uget-modal-backdrop adm-confirm-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="admConfirmTitle" aria-describedby="admConfirmMessage">
+    <div class="uget-modal-sheet adm-confirm-sheet">
+      <div style="padding:20px 24px; background:var(--uget-gradient-navy); color:#fff;">
+        <h3 id="admConfirmTitle" class="uget-h4" style="color:#fff; margin:0;">Confirmar exclusão</h3>
+      </div>
+      <div class="uget-modal-body" style="padding:22px 24px;">
+        <p id="admConfirmMessage" class="uget-text" style="margin:0; font-size:0.92rem; color:var(--uget-ink-primary);"></p>
+      </div>
+      <div class="uget-modal-footer" style="padding:14px 24px;">
+        <button id="admConfirmNoBtn" type="button" class="uget-btn uget-btn-outline uget-btn-sm">Não</button>
+        <button id="admConfirmYesBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">Sim</button>
+      </div>
+    </div>
+  </div>
 
   <script src="../../ugetds/ugetds.js"></script>
   <script src="./account-menu.js"></script>

@@ -76,17 +76,31 @@
     activeDetail: null,
     surveyRating: 5,
     consents: { gps: true, push: true, surveys: true },
+    csrfToken: null,
     userSession: {
-      authenticated: true,
+      authenticated: false,
       name: 'Associado uGet',
       email: 'associado@uget.app',
       phone: '+55 71 99999-0000',
       role: 'USER_ASSOCIATE',
-      offlineMode: true
+      accessToken: null,
+      offlineMode: false
     }
   };
 
   const els = {
+    authView: document.getElementById('appAuthView'),
+    mainShell: document.getElementById('appMainShell'),
+    headerControls: document.getElementById('appHeaderControls'),
+    authTabLogin: document.getElementById('authTabLogin'),
+    authTabRegister: document.getElementById('authTabRegister'),
+    loginForm: document.getElementById('appLoginForm'),
+    loginEmail: document.getElementById('appLoginEmail'),
+    loginPassword: document.getElementById('appLoginPassword'),
+    registerForm: document.getElementById('appRegisterForm'),
+    regName: document.getElementById('appRegName'),
+    regEmail: document.getElementById('appRegEmail'),
+    regPassword: document.getElementById('appRegPassword'),
     locationPreset: document.getElementById('locationPreset'),
     radiusSelect: document.getElementById('radiusSelect'),
     useRealGpsBtn: document.getElementById('useRealGpsBtn'),
@@ -447,6 +461,65 @@
     }
   }
 
+  function notifyToast(title, message, variant) {
+    if (!window.UgetDS) return;
+    if (typeof window.UgetDS.toast === 'function') {
+      window.UgetDS.toast({ variant: variant || 'geo', title, message });
+    } else if (typeof window.UgetDS.geoNotify === 'function') {
+      window.UgetDS.geoNotify({ variant: variant || 'geo', title, message, badge: 'uGet' });
+    }
+  }
+
+  async function ensureCsrf() {
+    if (state.csrfToken) return state.csrfToken;
+    const res = await fetch('/api/v1/security/csrf');
+    if (!res.ok) throw new Error('OFFLINE');
+    const data = await res.json();
+    state.csrfToken = data.csrfToken;
+    return state.csrfToken;
+  }
+
+  function enterAppSession(user, accessToken, offlineMode) {
+    state.userSession = {
+      authenticated: true,
+      name: (user && user.name) || 'Associado uGet',
+      email: (user && user.email) || 'associado@uget.app',
+      phone: (user && user.phone) || '+55 71 99999-0000',
+      role: (user && user.role) || 'USER_ASSOCIATE',
+      accessToken: accessToken || null,
+      offlineMode: Boolean(offlineMode)
+    };
+
+    const holder = document.getElementById('passHolderName');
+    if (holder) holder.textContent = state.userSession.name;
+
+    if (els.authView) els.authView.classList.add('app-hidden');
+    if (els.mainShell) els.mainShell.classList.remove('app-hidden');
+    if (els.headerControls) els.headerControls.classList.remove('app-hidden');
+
+    if (window.UgetAccountMenu) window.UgetAccountMenu.refresh();
+
+    loadSurveyMetrics();
+    fetchClubs().then(async () => {
+      await fetchNearbyBenefits();
+      const deepBenefitId = new URLSearchParams(window.location.search).get('benefit');
+      if (deepBenefitId) openBenefitDetail(deepBenefitId);
+    });
+  }
+
+  function performAppLogout(showMessage) {
+    state.userSession.authenticated = false;
+    state.userSession.accessToken = null;
+    state.userSession.offlineMode = false;
+    if (els.mainShell) els.mainShell.classList.add('app-hidden');
+    if (els.headerControls) els.headerControls.classList.add('app-hidden');
+    if (els.authView) els.authView.classList.remove('app-hidden');
+    if (window.UgetAccountMenu) window.UgetAccountMenu.refresh();
+    if (showMessage) {
+      notifyToast('Sessão encerrada', 'Você saiu da sua conta com segurança.', 'geo');
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     if (window.UgetAccountMenu) {
       window.UgetAccountMenu.mount({
@@ -463,27 +536,107 @@
           if (els.clubsGrid) els.clubsGrid.scrollIntoView({ behavior: 'smooth', block: 'center' });
         },
         onOpenPrivacy: () => switchTab('viewPrivacy'),
-        onLogout: () => {
-          state.userSession.authenticated = false;
-          window.UgetAccountMenu.refresh();
-          if (window.UgetDS) {
-            window.UgetDS.geoNotify({
-              title: 'Sessão encerrada',
-              message: 'Você saiu da sua conta com segurança.',
-              badge: 'Conta',
-              discount: 'SAIR'
-            });
+        onLogout: () => performAppLogout(true)
+      });
+    }
+
+    // Alternância entre Entrar e Criar conta
+    function setAuthMode(mode) {
+      const isLogin = mode === 'login';
+      if (els.authTabLogin) {
+        els.authTabLogin.classList.toggle('is-active', isLogin);
+        els.authTabLogin.setAttribute('aria-selected', isLogin ? 'true' : 'false');
+      }
+      if (els.authTabRegister) {
+        els.authTabRegister.classList.toggle('is-active', !isLogin);
+        els.authTabRegister.setAttribute('aria-selected', !isLogin ? 'true' : 'false');
+      }
+      if (els.loginForm) els.loginForm.classList.toggle('app-hidden', !isLogin);
+      if (els.registerForm) els.registerForm.classList.toggle('app-hidden', isLogin);
+    }
+
+    if (els.authTabLogin) els.authTabLogin.addEventListener('click', () => setAuthMode('login'));
+    if (els.authTabRegister) els.authTabRegister.addEventListener('click', () => setAuthMode('register'));
+
+    // Submit: Login de conveniado
+    if (els.loginForm) {
+      els.loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = els.loginEmail.value.trim();
+        const password = els.loginPassword.value;
+        if (!email || !password) {
+          notifyToast('Preencha seus dados', 'Informe e-mail e senha para entrar.', 'warning');
+          return;
+        }
+        try {
+          await ensureCsrf();
+          const res = await fetch('/api/v1/auth/login', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': state.csrfToken
+            },
+            body: JSON.stringify({ email, password })
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            notifyToast('Não foi possível entrar', err.error || 'Verifique seu e-mail e senha.', 'error');
+            return;
           }
+          const data = await res.json();
+          enterAppSession(data.user || { email, name: email.split('@')[0] }, data.accessToken, false);
+          notifyToast('Bem-vindo ao uGet!', 'Seus benefícios por proximidade estão prontos.', 'success');
+        } catch {
+          // Modo demonstração offline (file:///)
+          enterAppSession({ name: 'Associado uGet', email, role: 'USER_ASSOCIATE' }, null, true);
+          notifyToast('Bem-vindo ao uGet!', 'Modo demonstração local ativado.', 'success');
         }
       });
     }
 
-    loadSurveyMetrics();
-    fetchClubs().then(async () => {
-      await fetchNearbyBenefits();
-      const deepBenefitId = new URLSearchParams(window.location.search).get('benefit');
-      if (deepBenefitId) openBenefitDetail(deepBenefitId);
-    });
+    // Submit: Criar nova conta de conveniado
+    if (els.registerForm) {
+      els.registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = els.regName.value.trim();
+        const email = els.regEmail.value.trim();
+        const password = els.regPassword.value;
+        if (name.length < 3 || !email || password.length < 10) {
+          notifyToast('Verifique os dados', 'Informe nome completo, e-mail válido e senha com no mínimo 10 caracteres.', 'warning');
+          return;
+        }
+        try {
+          await ensureCsrf();
+          const res = await fetch('/api/v1/auth/register', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': state.csrfToken
+            },
+            body: JSON.stringify({ name, email, password, acceptTerms: true })
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            notifyToast('Não foi possível criar a conta', err.error || 'Verifique os dados informados.', 'error');
+            return;
+          }
+          const loginRes = await fetch('/api/v1/auth/login', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': state.csrfToken
+            },
+            body: JSON.stringify({ email, password })
+          });
+          const loginData = loginRes.ok ? await loginRes.json() : {};
+          enterAppSession(loginData.user || { name, email, role: 'USER_ASSOCIATE' }, loginData.accessToken || null, false);
+          notifyToast('Conta criada com sucesso!', 'Escolha seus clubes para ativar alertas de desconto.', 'success');
+        } catch {
+          enterAppSession({ name, email, role: 'USER_ASSOCIATE' }, null, true);
+          notifyToast('Conta criada com sucesso!', 'Modo demonstração local ativado.', 'success');
+        }
+      });
+    }
 
     // Navegação por abas
     document.querySelectorAll('[data-view-tab]').forEach((btn) => {
