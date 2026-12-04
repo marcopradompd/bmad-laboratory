@@ -4,6 +4,8 @@
  * para desenvolvimento e testes automatizados sem dependências externas.
  */
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   AuditLogRecord,
   LgpdConsentRecord,
@@ -19,6 +21,51 @@ export class InMemorySecurityStore {
   private consents: LgpdConsentRecord[] = [];
   private auditLogs: AuditLogRecord[] = [];
   private auditSeq = 1;
+  private persistenceFile: string | null = null;
+
+  enablePersistence(filePath: string): void {
+    this.persistenceFile = filePath;
+    if (fs.existsSync(filePath)) {
+      try {
+        const raw = JSON.parse(fs.readFileSync(filePath, 'utf8')) as {
+          users?: UserRecord[];
+          consents?: LgpdConsentRecord[];
+          auditLogs?: AuditLogRecord[];
+          auditSeq?: number;
+        };
+        this.usersById.clear();
+        this.usersByEmailHash.clear();
+        (raw.users || []).forEach((u) => {
+          this.usersById.set(u.id, { ...u });
+          this.usersByEmailHash.set(u.emailHash, u.id);
+        });
+        this.consents = (raw.consents || []).map((c) => ({ ...c }));
+        this.auditLogs = (raw.auditLogs || []).map((a) => Object.freeze({ ...a }));
+        this.auditSeq = typeof raw.auditSeq === 'number' ? raw.auditSeq : this.auditLogs.length + 1;
+        return;
+      } catch {
+        // fallback to fresh state if file is unreadable
+      }
+    }
+    this.persist();
+  }
+
+  private persist(): void {
+    if (!this.persistenceFile) return;
+    try {
+      fs.mkdirSync(path.dirname(this.persistenceFile), { recursive: true });
+      const payload = {
+        savedAt: new Date().toISOString(),
+        users: Array.from(this.usersById.values()),
+        consents: this.consents,
+        auditLogs: this.auditLogs.slice(-500),
+        auditSeq: this.auditSeq
+      };
+      fs.writeFileSync(this.persistenceFile, JSON.stringify(payload, null, 2), 'utf8');
+    } catch {
+      // keep running if disk write fails
+    }
+  }
 
   createUser(record: Omit<UserRecord, 'id' | 'createdAt' | 'updatedAt'>): UserRecord {
     if (this.usersByEmailHash.has(record.emailHash)) {
@@ -33,6 +80,7 @@ export class InMemorySecurityStore {
     };
     this.usersById.set(user.id, user);
     this.usersByEmailHash.set(user.emailHash, user.id);
+    this.persist();
     return { ...user };
   }
 
@@ -61,6 +109,7 @@ export class InMemorySecurityStore {
       updatedAt: new Date().toISOString()
     };
     this.usersById.set(id, updated);
+    this.persist();
     return { ...updated };
   }
 
@@ -105,6 +154,7 @@ export class InMemorySecurityStore {
       recordedAt: new Date().toISOString()
     };
     this.consents.push(full);
+    this.persist();
     return { ...full };
   }
 
@@ -135,6 +185,7 @@ export class InMemorySecurityStore {
       createdAt: new Date().toISOString()
     };
     this.auditLogs.push(Object.freeze(full));
+    this.persist();
     return full;
   }
 

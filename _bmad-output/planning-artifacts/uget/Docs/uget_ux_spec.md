@@ -1,11 +1,11 @@
 ---
 documentType: UX Design Specification
 productName: uGet — O Aplicativo de Alerta de Benefícios
-version: "1.3"
+version: "1.4"
 date: "2026-11-29"
 prdReference: "./uget_prd.md"
-designSystemReference: "../ugetds/index.html (ugetds v1.1)"
-status: "v1.3 — Especificação Sincronizada com o MVP"
+designSystemReference: "../ugetds/index.html (ugetds v1.2)"
+status: "v1.4 — Especificação Sincronizada com o MVP"
 ---
 
 # Especificação de UX (UX Design Specification) — uGet
@@ -185,7 +185,7 @@ A notificação push é a **principal interface do uGet**. Ela precisa ser compr
 | **Modal & Dialog de Confirmação** | `.uget-modal-backdrop`, `.uget-modal-sheet`, `.uget-modal-body`, `.uget-modal-footer` | Cabeçalho Deep Navy, rolagem interna segura, fechamento via `Esc` e rodapé alinhado à direita |
 | **Stepper Multi-Step** | `.uget-stepper`, `.uget-step-pill` (`.is-active`, `.is-done`) | Navegação entre etapas com indicador numérico e retorno clicável sem perda de estado |
 | **Switch Toggle** | `.uget-switch`, `.uget-switch-track` | Controle booleano acessível (`role="switch"`) para privacidade e preferências |
-| **Menu de Ações (3 Pontinhos)** | `.uget-kebab-btn` + popover de ações | Gatilho circular `36×36px` com ícone `more-vertical` para ações de linha em tabelas |
+| **Menu de Ações (3 Pontinhos)** | `.uget-kebab-btn` + `.uget-action-menu` (`UgetDS.openActionMenu`) | Gatilho circular `36×36px` com `more-vertical` e dropdown `position: fixed` (padrão único em Convênios, Clubes e Parceiros) |
 | **Ícones** | `[data-uget-icon="..."]` (`ugetds.js`) | **30 ícones SVG autorais** (`pin-uget`, `geo-radar`, `bell-smart`, `qr-redeem`, `plus`, `check-circle`, `alert-triangle`, `x-circle`, `more-vertical`, `edit`, `trash`, etc.) |
 
 ---
@@ -213,7 +213,7 @@ A notificação push é a **principal interface do uGet**. Ela precisa ser compr
 
 ---
 
-## 9. Atualizações de UX & Arquitetura de Interface (v1.2–v1.3)
+## 9. Atualizações de UX & Arquitetura de Interface (v1.2–v1.4)
 
 ### 9.1. Menu Unificado de Conta e Produtos (Header Global)
 Substitui botões soltos de troca de produto e o botão "Sair" avulso no `<header class="uget-header">` das três interfaces (`app_beneficiarios.html`, `portal_clubes_parceiros.html`, `portal_cadastro_admin.html`):
@@ -241,11 +241,11 @@ Substitui botões soltos de troca de produto e o botão "Sair" avulso no `<heade
 - **Modal Multi-Step (2 etapas com `.uget-stepper`):**
   1. **Step 1 — Dados do Convênio:** Clube (filtrado por tenant para `CLUB_MANAGER`), Parceiro (filtrado para `PARTNER_MANAGER`), Título da Oferta, Desconto e Regras de Uso. Rodapé com **Cancelar** e **Prosseguir** (com validação antes de avançar).
   2. **Step 2 — Cadastro de Beneficiários:** permite voltar ao Step 1 clicando no indicador do passo 1 sem perder dados. Contém:
-     - **Accordion inicialmente fechado** com rótulo **"Novo beneficiário"** (`.uget-accordion`), expandindo os campos *Nome completo*, *Data de nascimento*, *CPF* (máscara `000.000.000-00`), *Endereço*, *Telefone* (máscara), *E-mail* e *Senha* (obrigatória na criação; opcional na edição) + botão **"Adicionar beneficiário"**.
+     - **Accordion inicialmente fechado** com rótulo **"Novo beneficiário"** (`.uget-accordion`), expandindo os campos *Nome completo*, *Data de nascimento*, *CPF* (máscara `000.000.000-00`), *Endereço*, *Telefone* (máscara), *E-mail* e *Senha* (obrigatória na criação; opcional na edição) + botão **"Salvar beneficiário"**.
      - **Lista de beneficiários adicionados** (*Nome*, *Telefone*, *E-mail*, *Data de cadastro* e *Ações*):
        - **Editar:** abre o accordion preenchido, exibe **Data de cadastro** em modo somente leitura e troca a ação por **Cancelar** e **Salvar**.
        - **Excluir:** abre dialog de confirmação sobreposto com a mensagem `"Deseja seguir com a exclusão deste beneficiário?"` e botões **Não** / **Sim**.
-     - Rodapé com **Cancelar** e **Adicionar convênio** (ou **Salvar alterações** no modo edição).
+     - Rodapé com **Cancelar** e **Salvar convênio** (ou **Salvar alterações** no modo edição).
 - **Feedback de Conclusão:** fecha o modal, atualiza a tabela e KPIs imediatamente e exibe o **toast verde com ícone de check** (`UgetDS.toast({ variant: 'success' })`): **`"Convênio adicionado com sucesso"`**.
 
 ### 9.6. Menu de Ações (3 Pontinhos) na Tabela de Convênios
@@ -254,14 +254,27 @@ Substitui botões soltos de troca de produto e o botão "Sair" avulso no `<heade
   - **Editar:** reabre o modal multi-step preenchido com os dados do convênio e os beneficiários vinculados.
   - **Excluir:** solicita confirmação via dialog sobreposto e remove permanentemente o convênio.
 
-### 9.7. Evolução do `ugetds` v1.1 (Feedback Semântico & Novos Componentes)
+### 9.7. Evolução do `ugetds` v1.1–v1.2 (Feedback Semântico & Novos Componentes)
 - **Toasts Semânticos:** suporte nativo a `success` (verde + `check-circle`), `warning` (âmbar + `alert-triangle`), `error` (vermelho + `x-circle`) e `geo` (Deep Navy) via `UgetDS.toast(...)`.
-- **Componentes & Ícones:** promoção de **Accordion**, **Modal**, **Stepper**, **Switch** e **Kebab 3 pontinhos** para o core do `ugetds`, além da expansão da iconografia autoral para **30 ícones SVG** documentados e copiáveis em [ugetds/index.html](../ugetds/index.html).
+- **Menu Dropdown de Ações Oficial (`UgetDS.openActionMenu`):** componente centralizado (`.uget-kebab-btn` + `.uget-action-menu` com `.uget-menu-item`, `.uget-menu-divider` e `.is-danger`) aplicado de forma idêntica nas listagens de **Convênios**, **Clubes e Associações** e **Parceiros**.
+- **Componentes & Ícones:** promoção de **Accordion**, **Modal**, **Stepper**, **Switch** e **Menu de Ações 3 pontinhos** para o core do `ugetds`, além da expansão da iconografia autoral para **30 ícones SVG** documentados e copiáveis em [ugetds/index.html](../ugetds/index.html).
+
+### 9.8. Padronização das Listagens Administrativas (`portal_cadastro_admin.html`)
+- **Estrutura uniforme nas 3 listagens do ecossistema:** tabelas em 100% da largura do card, cabeçalho com **título + badge contador (`X item` / `X itens`) à esquerda** e **botão primário `uget-btn-brand` com ícone `+` à direita**:
+  - Convênios: *Seus Convênios Cadastrados* + **`+ Criar novo convênio`**
+  - Clubes: *Clubes e Associações cadastradas* + **`+ Adicionar novo Clube ou associação`**
+  - Parceiros: *Parceiros cadastrados* + **`+ Adicionar novo parceiro`**
+- **Modais de Cadastro/Edição & Confirmação:** formulários de Clube e Parceiro migrados para modais `ugetds` (`.uget-modal-backdrop` / `.uget-modal-sheet`) com toasts verdes de sucesso (`"Clube ou associado salvo com sucesso"` e `"Parceiro salvo com sucesso"`), menu de ações 3 pontinhos (`Editar`, `Pausar`/`Reativar`, divisor e `Excluir`) e dialog de confirmação sobreposto (`Não` / `Sim`).
+
+### 9.9. Tela de Login & Cadastro no App de Conveniados (`app_beneficiarios.html`)
+- **Entrada unificada nas 3 interfaces:** o App do Beneficiário agora inicia na tela de autenticação `#appAuthView` (padrão Mist + Chevrons 45° do `ugetds`), mantendo o topo limpo (apenas logo + botão `Produtos` no Menu Unificado) até o login.
+- **Alternância Entrar / Criar conta:** segmented pill permitindo acesso com conta existente (incluindo beneficiários cadastrados pelo clube ou conta demo `associado@uget.app`) ou criação rápida de conta.
+- **Transição e Logout:** após autenticação, libera os controles de localização/GPS no header, exibe o app completo (`#appMainShell`) com o titular sincronizado no `uGet Pass 3D` e permite retorno limpo à tela de login ao clicar em **Sair**.
 
 ---
 
 ## 10. Checklist de Entrega do MVP
 - [x] PRD aprovado e atualizado ([uget_prd.md](./uget_prd.md))
-- [x] Design System `ugetds` v1.1 validado com Toasts Semânticos, Accordion, Modal, Stepper, Switch, Kebab, Tabs, Menu Unificado e 30 ícones SVG ([ugetds](../ugetds/index.html))
+- [x] Design System `ugetds` v1.2 validado com Toasts Semânticos, Menu Dropdown de Ações (`UgetDS.openActionMenu`), Accordion, Modal, Stepper, Switch, Tabs, Menu Unificado e 30 ícones SVG ([ugetds](../ugetds/index.html))
 - [x] Arquitetura de informação, fluxos, telas, estados e diretrizes de UX Writing especificados (`uget_ux_spec.md`)
-- [x] MVP completo implementado (Módulos 1 a 7 — 3 plataformas integradas + Manual Interativo [uget_manual_uso.html](./uget_manual_uso.html) + 39/39 testes E2E passando).
+- [x] MVP completo implementado (Módulos 1 a 7 — 3 plataformas com login unificado + Manual Interativo [uget_manual_uso.html](./uget_manual_uso.html) + 41/41 testes E2E passando).

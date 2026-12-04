@@ -944,7 +944,12 @@ export function createUgetServer(): http.Server {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  // Seed de contas demo B2B apenas para uso local em dev (não afeta testes isolados)
+  // Ativa persistência em disco (data/*.json) para preservar tudo criado nos portais entre reinícios
+  const DATA_DIR = path.resolve(CURRENT_DIR, '..', 'data');
+  catalogStore.enablePersistence(path.join(DATA_DIR, 'uget-catalog.json'));
+  securityStore.enablePersistence(path.join(DATA_DIR, 'uget-security.json'));
+
+  // Seed de contas demo apenas se ainda não existirem (não sobrescreve dados persistidos)
   Promise.all([
     registerUser({
       name: 'Administrador uGet',

@@ -6,17 +6,49 @@
 (function () {
   'use strict';
 
+  const SHARED_CLUBS_KEY = 'uget_shared_clubs_v1';
+  const SHARED_PARTNERS_KEY = 'uget_shared_partners_v1';
+  const SHARED_BENEFITS_KEY = 'uget_shared_benefits_v1';
+
   const DEMO_CLUBS = [
     { id: 'club-oab-ba', name: 'OAB-BA · CAAB' },
     { id: 'club-abm', name: 'ABM · Associação Médica' },
-    { id: 'club-esquadrao', name: 'Sócio Esquadrão' }
+    { id: 'club-croba', name: 'CROBA · Odontologia' },
+    { id: 'club-esquadrao', name: 'Sócio Esquadrão' },
+    { id: 'club-atarde', name: 'Clube A Tarde+' },
+    { id: 'club-alpha', name: 'AlphaClub Benefícios' }
   ];
 
   const DEMO_PARTNERS = [
     { id: 'ptr-drogaria-vida', name: 'Drogaria Vida Barra' },
     { id: 'ptr-cafe-origem', name: 'Café & Bistrô Origem' },
-    { id: 'ptr-livraria-atlantico', name: 'Livraria Atlântico' }
+    { id: 'ptr-academia-pulse', name: 'Rede Academia Pulse' },
+    { id: 'ptr-livraria-atlantico', name: 'Livraria Atlântico' },
+    { id: 'ptr-lab-diagnostica', name: 'Laboratório Diagnóstica' },
+    { id: 'ptr-auto-prime', name: 'AutoCenter Prime Pituba' },
+    { id: 'ptr-emporio-mar', name: 'Empório do Mar Gourmet' }
   ];
+
+  function readShared(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return fallback.map((item) => JSON.parse(JSON.stringify(item)));
+  }
+
+  function writeShared(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   const DEMO_BENEFITS = [
     {
@@ -68,7 +100,7 @@
     offlineRole: 'CLUB_MANAGER',
     offlineTenantId: 'club-oab-ba',
     offlineValidated: 14,
-    offlineBenefits: DEMO_BENEFITS.map((b) => ({ ...b, beneficiaries: [] })),
+    offlineBenefits: readShared(SHARED_BENEFITS_KEY, DEMO_BENEFITS),
     user: null,
     // Estado do Wizard Multi-Step
     wizard: {
@@ -361,7 +393,7 @@
     } else {
       state.wizard.editingBenefitId = null;
       els.wizardModalTitle.textContent = 'Novo convênio';
-      els.wizardSubmitBtn.textContent = 'Adicionar convênio';
+      els.wizardSubmitBtn.textContent = 'Salvar convênio';
       els.wizTitleInput.value = '';
       els.wizDiscountInput.value = '';
       els.wizRulesInput.value = '';
@@ -453,6 +485,7 @@
     if (state.offlineMode) {
       const item = state.offlineBenefits.find((x) => x.id === benefit.id);
       if (item) item.isActive = nextActive;
+      writeShared(SHARED_BENEFITS_KEY, state.offlineBenefits);
       await loadDashboard();
       toast(
         nextActive ? 'Convênio reativado' : 'Convênio pausado',
@@ -484,6 +517,7 @@
   async function handleDeleteBenefit(benefit) {
     if (state.offlineMode) {
       state.offlineBenefits = state.offlineBenefits.filter((x) => x.id !== benefit.id);
+      writeShared(SHARED_BENEFITS_KEY, state.offlineBenefits);
       await loadDashboard();
       toast('Convênio excluído', 'O convênio foi removido da sua listagem.', 'Convênios', 'EXCLUÍDO', 'success');
       return;
@@ -549,6 +583,7 @@
           beneficiaries: payload.beneficiaries.map((b) => ({ ...b }))
         });
       }
+      writeShared(SHARED_BENEFITS_KEY, state.offlineBenefits);
       closeBenefitWizard();
       await loadDashboard();
       toast(
@@ -589,6 +624,10 @@
 
   /* ==================== DASHBOARD & RENDER ==================== */
   function buildOfflineDashboard() {
+    const sharedClubs = readShared(SHARED_CLUBS_KEY, DEMO_CLUBS);
+    const sharedPartners = readShared(SHARED_PARTNERS_KEY, DEMO_PARTNERS);
+    state.offlineBenefits = readShared(SHARED_BENEFITS_KEY, DEMO_BENEFITS);
+
     const scoped = state.offlineBenefits.filter((b) =>
       state.offlineRole === 'CLUB_MANAGER'
         ? b.clubId === state.offlineTenantId
@@ -611,8 +650,8 @@
         totalEstimatedSavingsBrl: state.offlineValidated * 42.5
       },
       benefits: scoped,
-      clubs: DEMO_CLUBS,
-      partners: DEMO_PARTNERS
+      clubs: sharedClubs,
+      partners: sharedPartners
     };
   }
 

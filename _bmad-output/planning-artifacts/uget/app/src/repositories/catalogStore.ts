@@ -2,6 +2,8 @@
  * uGet — Repositório Geoespacial de Clubes, Parceiros e Benefícios (Seed Bahia/Salvador)
  * Baseado diretamente nas associações e clubes mapeados no Plano de Negócio uGet.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   BenefitBeneficiaryRecord,
   BenefitRecord,
@@ -211,9 +213,81 @@ export class InMemoryCatalogStore {
   private benefitBeneficiaries = new Map<string, BenefitBeneficiaryRecord[]>();
   private userClubIds = new Map<string, Set<string>>();
   private userFavoriteIds = new Map<string, Set<string>>();
+  private persistenceFile: string | null = null;
 
   constructor() {
     this.seed();
+  }
+
+  enablePersistence(filePath: string): void {
+    this.persistenceFile = filePath;
+    if (fs.existsSync(filePath)) {
+      try {
+        const raw = JSON.parse(fs.readFileSync(filePath, 'utf8')) as {
+          clubs?: ClubRecord[];
+          partners?: PartnerRecord[];
+          units?: PartnerUnitRecord[];
+          benefits?: BenefitRecord[];
+          benefitBeneficiaries?: Record<string, BenefitBeneficiaryRecord[]>;
+          userClubIds?: Record<string, string[]>;
+          userFavoriteIds?: Record<string, string[]>;
+        };
+        this.clubs.clear();
+        this.partners.clear();
+        this.units.clear();
+        this.benefits.clear();
+        this.benefitBeneficiaries.clear();
+        this.userClubIds.clear();
+        this.userFavoriteIds.clear();
+        (raw.clubs || SEED_CLUBS).forEach((c) => this.clubs.set(c.id, { ...c }));
+        (raw.partners || SEED_PARTNERS).forEach((p) => this.partners.set(p.id, { ...p }));
+        (raw.units || SEED_UNITS).forEach((u) => this.units.set(u.id, { ...u }));
+        (raw.benefits || SEED_BENEFITS).forEach((b) => this.benefits.set(b.id, { ...b }));
+        if (raw.benefitBeneficiaries) {
+          for (const [benId, list] of Object.entries(raw.benefitBeneficiaries)) {
+            this.benefitBeneficiaries.set(benId, list.map((b) => ({ ...b })));
+          }
+        }
+        if (raw.userClubIds) {
+          for (const [uid, ids] of Object.entries(raw.userClubIds)) {
+            this.userClubIds.set(uid, new Set(ids));
+          }
+        }
+        if (raw.userFavoriteIds) {
+          for (const [uid, ids] of Object.entries(raw.userFavoriteIds)) {
+            this.userFavoriteIds.set(uid, new Set(ids));
+          }
+        }
+        return;
+      } catch {
+        // fallback to seed if file is corrupted
+      }
+    }
+    this.persist();
+  }
+
+  private persist(): void {
+    if (!this.persistenceFile) return;
+    try {
+      fs.mkdirSync(path.dirname(this.persistenceFile), { recursive: true });
+      const payload = {
+        savedAt: new Date().toISOString(),
+        clubs: Array.from(this.clubs.values()),
+        partners: Array.from(this.partners.values()),
+        units: Array.from(this.units.values()),
+        benefits: Array.from(this.benefits.values()),
+        benefitBeneficiaries: Object.fromEntries(this.benefitBeneficiaries.entries()),
+        userClubIds: Object.fromEntries(
+          Array.from(this.userClubIds.entries()).map(([k, v]) => [k, Array.from(v)])
+        ),
+        userFavoriteIds: Object.fromEntries(
+          Array.from(this.userFavoriteIds.entries()).map(([k, v]) => [k, Array.from(v)])
+        )
+      };
+      fs.writeFileSync(this.persistenceFile, JSON.stringify(payload, null, 2), 'utf8');
+    } catch {
+      // keep running even if disk write fails
+    }
   }
 
   seed(): void {
@@ -238,6 +312,7 @@ export class InMemoryCatalogStore {
 
   createClub(rec: ClubRecord): ClubRecord {
     this.clubs.set(rec.id, { ...rec });
+    this.persist();
     return { ...rec };
   }
 
@@ -245,6 +320,7 @@ export class InMemoryCatalogStore {
     const existing = this.clubs.get(id);
     if (!existing) return null;
     existing.isActive = isActive;
+    this.persist();
     return { ...existing };
   }
 
@@ -254,6 +330,7 @@ export class InMemoryCatalogStore {
     if (patch.name !== undefined) existing.name = patch.name;
     if (patch.segment !== undefined) existing.segment = patch.segment;
     if (patch.membersEstimate !== undefined) existing.membersEstimate = patch.membersEstimate;
+    this.persist();
     return { ...existing };
   }
 
@@ -266,6 +343,7 @@ export class InMemoryCatalogStore {
         this.benefitBeneficiaries.delete(benId);
       }
     }
+    this.persist();
     return true;
   }
 
@@ -280,6 +358,7 @@ export class InMemoryCatalogStore {
   createPartnerWithUnit(partner: PartnerRecord, unit: PartnerUnitRecord): { partner: PartnerRecord; unit: PartnerUnitRecord } {
     this.partners.set(partner.id, { ...partner });
     this.units.set(unit.id, { ...unit });
+    this.persist();
     return { partner: { ...partner }, unit: { ...unit } };
   }
 
@@ -287,6 +366,7 @@ export class InMemoryCatalogStore {
     const existing = this.partners.get(id);
     if (!existing) return null;
     existing.isActive = isActive;
+    this.persist();
     return { ...existing };
   }
 
@@ -302,6 +382,7 @@ export class InMemoryCatalogStore {
     if (patch.phone !== undefined) existing.phone = patch.phone;
     if (patch.whatsapp !== undefined) existing.whatsapp = patch.whatsapp;
     if (patch.website !== undefined) existing.website = patch.website;
+    this.persist();
     return { ...existing };
   }
 
@@ -312,6 +393,7 @@ export class InMemoryCatalogStore {
     const existing = Array.from(this.units.values()).find((u) => u.partnerId === partnerId);
     if (!existing) return null;
     Object.assign(existing, patch);
+    this.persist();
     return { ...existing };
   }
 
@@ -327,6 +409,7 @@ export class InMemoryCatalogStore {
         this.benefitBeneficiaries.delete(benId);
       }
     }
+    this.persist();
     return true;
   }
 
@@ -344,6 +427,7 @@ export class InMemoryCatalogStore {
 
   createBenefit(rec: BenefitRecord): BenefitRecord {
     this.benefits.set(rec.id, { ...rec });
+    this.persist();
     return { ...rec };
   }
 
@@ -351,6 +435,7 @@ export class InMemoryCatalogStore {
     const existing = this.benefits.get(id);
     if (!existing) return null;
     existing.isActive = isActive;
+    this.persist();
     return { ...existing };
   }
 
@@ -361,12 +446,15 @@ export class InMemoryCatalogStore {
     const existing = this.benefits.get(id);
     if (!existing) return null;
     Object.assign(existing, patch);
+    this.persist();
     return { ...existing };
   }
 
   deleteBenefit(id: string): boolean {
     this.benefitBeneficiaries.delete(id);
-    return this.benefits.delete(id);
+    const removed = this.benefits.delete(id);
+    if (removed) this.persist();
+    return removed;
   }
 
   listBenefitBeneficiaries(benefitId: string): BenefitBeneficiaryRecord[] {
@@ -377,6 +465,7 @@ export class InMemoryCatalogStore {
   replaceBenefitBeneficiaries(benefitId: string, records: BenefitBeneficiaryRecord[]): BenefitBeneficiaryRecord[] {
     const cloned = records.map((r) => ({ ...r }));
     this.benefitBeneficiaries.set(benefitId, cloned);
+    this.persist();
     return cloned.map((r) => ({ ...r }));
   }
 
