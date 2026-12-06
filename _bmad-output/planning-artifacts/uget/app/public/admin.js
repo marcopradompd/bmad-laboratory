@@ -8,6 +8,7 @@
 
   const SHARED_CLUBS_KEY = 'uget_shared_clubs_v1';
   const SHARED_PARTNERS_KEY = 'uget_shared_partners_v1';
+  const SHARED_BENEFITS_KEY = 'uget_shared_benefits_v1';
 
   const SEED_CLUBS = [
     { id: 'club-oab-ba', name: 'OAB-BA · CAAB', segment: 'Entidade de Classe', membersEstimate: 45000, isActive: true },
@@ -74,6 +75,7 @@
     clubMgrEmail: document.getElementById('clubMgrEmail'),
     clubMgrPass: document.getElementById('clubMgrPass'),
     clubMgrHint: document.getElementById('clubMgrHint'),
+    clubPromoLinksMount: document.getElementById('clubPromoLinksMount'),
 
     // Modal Parceiro
     partnerModalBackdrop: document.getElementById('partnerModalBackdrop'),
@@ -178,12 +180,76 @@
     els.confirmBackdrop.classList.remove('is-open');
   }
 
+  let clubLinkImporter = null;
+
+  function extractOfflineBenefitsForClubLinks(club, links) {
+    if (!Array.isArray(links) || links.length === 0) return 0;
+    const existingBenefits = readShared(SHARED_BENEFITS_KEY, []);
+    let added = 0;
+
+    links.forEach((lnk) => {
+      const alreadyExists = existingBenefits.some(
+        (b) =>
+          b.clubId === club.id &&
+          (b.sourceLinkId === lnk.id || (b.sourceLinkUrl && b.sourceLinkUrl.toLowerCase() === lnk.url.toLowerCase()))
+      );
+      if (alreadyExists) return;
+
+      let hostname = 'parceiro.com.br';
+      try {
+        hostname = new URL(lnk.url).hostname.replace(/^www\./, '');
+      } catch {
+        // ignore
+      }
+      const brandLabel = hostname.split('.')[0] || 'Parceiro';
+      const capBrand = brandLabel.charAt(0).toUpperCase() + brandLabel.slice(1);
+
+      existingBenefits.unshift(
+        {
+          id: `ben-lnk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          clubId: club.id,
+          clubName: club.name,
+          partnerId: `ptr-lnk-${brandLabel}`,
+          partnerName: `${capBrand} · ${lnk.alias}`,
+          title: `Convênio ${lnk.alias} — Condição Especial ${club.name}`,
+          discountLabel: '15% OFF',
+          rules: `Benefício extraído via link "${lnk.alias}" (${hostname}). Apresente seu uGet Pass no atendimento.`,
+          isActive: true,
+          beneficiaries: [],
+          sourceLinkId: lnk.id,
+          sourceLinkAlias: lnk.alias,
+          sourceLinkUrl: lnk.url
+        },
+        {
+          id: `ben-lnk-${Date.now() + 1}-${Math.random().toString(36).slice(2, 6)}`,
+          clubId: club.id,
+          clubName: club.name,
+          partnerId: `ptr-lnk-rede-${brandLabel}`,
+          partnerName: `Rede Conveniada ${lnk.alias}`,
+          title: `Vantagem Exclusiva ${lnk.alias}`,
+          discountLabel: '20% OFF',
+          rules: `Desconto exclusivo para associados ${club.name} extraído de "${lnk.alias}".`,
+          isActive: true,
+          beneficiaries: [],
+          sourceLinkId: lnk.id,
+          sourceLinkAlias: lnk.alias,
+          sourceLinkUrl: lnk.url
+        }
+      );
+      added += 2;
+    });
+
+    if (added > 0) writeShared(SHARED_BENEFITS_KEY, existingBenefits);
+    return added;
+  }
+
   /* ==========================================================================
      MODAIS DE CLUBE E PARCEIRO (CRIAR & EDITAR)
      ========================================================================== */
   function openClubModal(club) {
     closeRowMenu();
     els.createClubForm.reset();
+    if (clubLinkImporter) clubLinkImporter.reset();
     if (club) {
       state.editingClubId = club.id;
       els.clubModalTitle.textContent = 'Editar Clube ou Associação';
@@ -193,6 +259,7 @@
       els.clubMgrEmail.value = '';
       els.clubMgrPass.value = '';
       els.clubMgrHint.textContent = 'Deixe em branco para manter o acesso do gestor atual sem alterações.';
+      if (clubLinkImporter) clubLinkImporter.setLinks(club.promoLinks || []);
     } else {
       state.editingClubId = null;
       els.clubModalTitle.textContent = 'Novo Clube ou Associação';
@@ -209,6 +276,7 @@
     els.createClubForm.reset();
     els.clubMembersInput.value = '5000';
     els.clubMgrHint.textContent = '';
+    if (clubLinkImporter) clubLinkImporter.reset();
     els.clubModalBackdrop.classList.remove('is-open');
   }
 
@@ -650,6 +718,14 @@
       if (typeof cb === 'function') await cb();
     });
 
+    // Inicializa Accordion "Adicionar via link" no modal de Clube
+    if (window.UgetDS && typeof window.UgetDS.createLinkImporter === 'function' && els.clubPromoLinksMount) {
+      clubLinkImporter = window.UgetDS.createLinkImporter(els.clubPromoLinksMount, {
+        mode: 'accordion',
+        idPrefix: 'admClubLinks'
+      });
+    }
+
     // Submit: Criar ou Editar Clube ou Associação
     els.createClubForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -658,6 +734,7 @@
       const membersEstimate = Number(els.clubMembersInput.value || 1000);
       const managerEmail = els.clubMgrEmail.value.trim() || undefined;
       const managerPassword = els.clubMgrPass.value || undefined;
+      const promoLinks = clubLinkImporter ? clubLinkImporter.getLinks() : [];
 
       if (name.length < 3 || segment.length < 3) {
         toast('Preencha os campos obrigatórios', 'Informe um nome e segmento válidos para o clube.', 'warning');
@@ -665,26 +742,34 @@
       }
 
       const isEdit = Boolean(state.editingClubId);
+      let extractedCount = 0;
 
       if (state.offlineMode) {
         const clubs = readShared(SHARED_CLUBS_KEY, SEED_CLUBS);
+        let savedClub = null;
         if (isEdit) {
-          const existing = clubs.find((c) => c.id === state.editingClubId);
-          if (existing) {
-            existing.name = name;
-            existing.segment = segment;
-            existing.membersEstimate = membersEstimate;
+          savedClub = clubs.find((c) => c.id === state.editingClubId);
+          if (savedClub) {
+            savedClub.name = name;
+            savedClub.segment = segment;
+            savedClub.membersEstimate = membersEstimate;
+            savedClub.promoLinks = promoLinks;
           }
         } else {
-          clubs.unshift({
+          savedClub = {
             id: `club-local-${Date.now()}`,
             name,
             segment,
             membersEstimate,
-            isActive: true
-          });
+            isActive: true,
+            promoLinks
+          };
+          clubs.unshift(savedClub);
         }
         writeShared(SHARED_CLUBS_KEY, clubs);
+        if (savedClub && promoLinks.length > 0) {
+          extractedCount = extractOfflineBenefitsForClubLinks(savedClub, promoLinks);
+        }
       } else {
         await ensureCsrf();
         const url = isEdit
@@ -698,7 +783,8 @@
             segment,
             membersEstimate,
             managerEmail,
-            managerPassword
+            managerPassword,
+            promoLinks
           })
         });
         if (!res.ok) {
@@ -706,11 +792,19 @@
           toast('Não foi possível salvar', err.error || 'Verifique os dados informados.', 'error');
           return;
         }
+        const savedData = await res.json().catch(() => ({}));
+        extractedCount = Number(savedData.extractedCount || 0);
       }
 
       closeClubModal();
       await loadDirectory();
-      toast('Clube ou associado salvo com sucesso', 'Lista e indicadores atualizados.', 'success');
+      toast(
+        'Clube ou associado salvo com sucesso',
+        extractedCount > 0
+          ? `${extractedCount} convênio(s) absorvido(s) automaticamente dos links informados.`
+          : 'Lista e indicadores atualizados.',
+        'success'
+      );
     });
 
     // Submit: Criar ou Editar Parceiro

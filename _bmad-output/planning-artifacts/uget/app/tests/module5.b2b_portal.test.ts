@@ -308,7 +308,83 @@ async function runTests() {
     assert.ok(!drogariaDashRaw.includes('Associada Sigilosa PII'));
     console.log('✓ 4. Dashboard B2B retorna KPIs agregados (1 validado, ★ 5, R$ 60) com 0 PII');
 
-    // 5. Serving do Portal B2B (/b2b, /b2b.js) com ugetds e CSP estrito
+    // 5. Importação Automática de Convênios via Link (Anti-SSRF + Multi-Tenant + Auditoria)
+    const ssrfBlocked = await fetch(`${baseUrl}/api/v1/b2b/club-links`, {
+      method: 'PUT',
+      headers: oabSession.headers,
+      body: JSON.stringify({
+        links: [{ url: 'http://127.0.0.1:4000/interno', alias: 'SSRF Localhost' }]
+      })
+    });
+    assert.equal(ssrfBlocked.status, 400);
+
+    const ssrfPrivateBlocked = await fetch(`${baseUrl}/api/v1/b2b/club-links`, {
+      method: 'PUT',
+      headers: oabSession.headers,
+      body: JSON.stringify({
+        links: [{ url: 'http://192.168.0.10/admin', alias: 'SSRF Privado' }]
+      })
+    });
+    assert.equal(ssrfPrivateBlocked.status, 400);
+
+    const partnerDeniedLinks = await fetch(`${baseUrl}/api/v1/b2b/club-links`, {
+      method: 'PUT',
+      headers: drogariaSession.headers,
+      body: JSON.stringify({ links: [{ url: 'https://drogaria.exemplo.com/promos', alias: 'Promos' }] })
+    });
+    assert.equal(partnerDeniedLinks.status, 403);
+
+    const crossClubDenied = await fetch(`${baseUrl}/api/v1/b2b/club-links`, {
+      method: 'PUT',
+      headers: oabSession.headers,
+      body: JSON.stringify({
+        clubId: 'club-abm',
+        links: [{ url: 'https://abm.exemplo.com/convenios', alias: 'Outro Clube' }]
+      })
+    });
+    assert.equal(crossClubDenied.status, 403);
+
+    const syncLinksRes = await fetch(`${baseUrl}/api/v1/b2b/club-links`, {
+      method: 'PUT',
+      headers: oabSession.headers,
+      body: JSON.stringify({
+        links: [{ url: 'https://oab-ba.exemplo.org/nossos-parceiros', alias: 'Nossos parceiros' }]
+      })
+    });
+    assert.equal(syncLinksRes.status, 200);
+    const syncData = (await syncLinksRes.json()) as {
+      links: Array<{ alias: string; url: string }>;
+      extractedCount: number;
+    };
+    assert.equal(syncData.links.length, 1);
+    assert.equal(syncData.links[0].alias, 'Nossos parceiros');
+    assert.ok(syncData.extractedCount >= 1);
+
+    const getLinksRes = await fetch(`${baseUrl}/api/v1/b2b/club-links`, {
+      headers: { Authorization: `Bearer ${oabSession.token}` }
+    });
+    assert.equal(getLinksRes.status, 200);
+    const getLinksData = (await getLinksRes.json()) as { links: Array<{ alias: string }> };
+    assert.equal(getLinksData.links[0].alias, 'Nossos parceiros');
+
+    const b2bBenefitsAfterLink = (await (
+      await fetch(`${baseUrl}/api/v1/b2b/benefits`, {
+        headers: { Authorization: `Bearer ${oabSession.token}` }
+      })
+    ).json()) as { benefits: Array<{ sourceLinkAlias?: string }> };
+    assert.ok(b2bBenefitsAfterLink.benefits.some((b) => b.sourceLinkAlias === 'Nossos parceiros'));
+
+    const clearLinksRes = await fetch(`${baseUrl}/api/v1/b2b/club-links`, {
+      method: 'PUT',
+      headers: oabSession.headers,
+      body: JSON.stringify({ links: [] })
+    });
+    assert.equal(clearLinksRes.status, 200);
+    const afterClear = (await clearLinksRes.json()) as { links: unknown[] };
+    assert.equal(afterClear.links.length, 0);
+    console.log('✓ 5. Importação via Link B2B: anti-SSRF (400), isolamento multi-tenant (403) e extração com origem');
+
+    // 6. Serving do Portal B2B (/b2b, /b2b.js) com ugetds e CSP estrito
     const b2bHtmlRes = await fetch(`${baseUrl}/b2b`);
     assert.equal(b2bHtmlRes.status, 200);
     const b2bHtml = await b2bHtmlRes.text();
@@ -316,15 +392,17 @@ async function runTests() {
     assert.ok(b2bHtml.includes('/b2b.js'));
     assert.ok(b2bHtml.includes('benefitWizardModal'));
     assert.ok(b2bHtml.includes('b2bConfirmModal'));
-    assert.ok(b2bHtml.includes('Novo convênio'));
+    assert.ok(b2bHtml.includes('openClubLinksBtn'));
+    assert.ok(b2bHtml.includes('clubLinksModal'));
+    assert.equal(/\son(click|submit|change|input)=/i.test(b2bHtml), false);
     assert.ok(!b2bHtml.includes('b2bCreateBenefitForm'));
     assert.ok(b2bHtmlRes.headers.get('content-security-policy')?.includes("script-src 'self'"));
 
     const b2bJsRes = await fetch(`${baseUrl}/b2b.js`);
     assert.equal(b2bJsRes.status, 200);
-    console.log('✓ 5. Portal B2B (/b2b, /b2b.js) servido com ugetds e CSP estrito');
+    console.log('✓ 6. Portal B2B (/b2b, /b2b.js) servido com ugetds, modal de links e CSP estrito');
 
-    console.log('\n🎉 TODOS OS 5 TESTES DO MÓDULO 5 PASSARAM COM SUCESSO!\n');
+    console.log('\n🎉 TODOS OS 6 TESTES DO MÓDULO 5 PASSARAM COM SUCESSO!\n');
   } finally {
     server.close();
   }

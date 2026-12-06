@@ -951,6 +951,174 @@ body.uget-body ::selection {
 }
 
 /* ============================================================================
+   TOOLTIP DE INFORMAÇÃO (INFO) & CHIPS DE LINK (IMPORTAÇÃO VIA LINK)
+   ============================================================================ */
+.uget-accordion.is-tip-safe {
+  overflow: visible;
+}
+
+.uget-accordion.is-tip-safe .uget-accordion-trigger {
+  border-radius: var(--uget-radius-lg);
+}
+
+.uget-accordion.is-tip-safe.is-open .uget-accordion-trigger {
+  border-radius: var(--uget-radius-lg) var(--uget-radius-lg) 0 0;
+}
+
+.uget-info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.uget-info-tip-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--uget-border);
+  background: var(--uget-purple-soft);
+  color: var(--uget-purple-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: help;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.uget-info-tip-btn:hover,
+.uget-info-tip-btn:focus-visible {
+  background: var(--uget-purple);
+  border-color: var(--uget-purple);
+  color: #FFFFFF;
+  outline: none;
+}
+
+.uget-info-tip-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%) translateY(4px);
+  width: min(300px, 76vw);
+  padding: 10px 13px;
+  border-radius: var(--uget-radius-md);
+  background: var(--uget-navy);
+  color: #F8FAFC;
+  font-family: var(--uget-font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.48;
+  text-align: left;
+  box-shadow: var(--uget-shadow-lg);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 210;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+}
+
+.uget-info-tip-bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--uget-navy);
+}
+
+.uget-info-tip:hover .uget-info-tip-bubble,
+.uget-info-tip:focus-within .uget-info-tip-bubble {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Lista de Chips de Links (quebra automática em linha) */
+.uget-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.uget-link-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 10px 6px 12px;
+  border-radius: var(--uget-radius-pill);
+  background: var(--uget-purple-soft);
+  border: 1px solid rgba(107, 47, 143, 0.24);
+  color: var(--uget-purple-dark);
+  font-family: var(--uget-font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.uget-link-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+.uget-link-chip-remove {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(107, 47, 143, 0.14);
+  color: var(--uget-purple-dark);
+  font-size: 0.88rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.uget-link-chip-remove:hover,
+.uget-link-chip-remove:focus-visible {
+  background: var(--uget-error-ink);
+  color: #FFFFFF;
+  outline: none;
+}
+
+.uget-link-importer-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+}
+
+@media (max-width: 640px) {
+  .uget-link-importer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.uget-link-origin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: var(--uget-radius-pill);
+  background: var(--uget-purple-soft);
+  color: var(--uget-purple-dark);
+  font-family: var(--uget-font-display);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+/* ============================================================================
    GEO RADAR ANIMATION (EXCLUSIVO UGET)
    ============================================================================ */
 .uget-radar-box {

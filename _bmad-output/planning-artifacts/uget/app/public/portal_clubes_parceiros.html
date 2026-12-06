@@ -370,10 +370,16 @@
             <h3 class="uget-h4" style="margin:0;">Seus Convênios Cadastrados</h3>
             <span class="uget-badge uget-badge-purple uget-mono" id="benefitsTableCount">0 itens</span>
           </div>
-          <button id="openNewBenefitBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">
-            <span data-uget-icon="plus" data-size="15"></span>
-            <span>Criar novo convênio</span>
-          </button>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <button id="openClubLinksBtn" type="button" class="uget-btn uget-btn-outline uget-btn-sm">
+              <span data-uget-icon="link" data-size="15"></span>
+              <span>Adicionar via link</span>
+            </button>
+            <button id="openNewBenefitBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">
+              <span data-uget-icon="plus" data-size="15"></span>
+              <span>Criar novo convênio</span>
+            </button>
+          </div>
         </div>
         <table class="b2b-table">
           <thead>
@@ -555,6 +561,29 @@
       <div id="wizardFooterStep2" class="b2b-wizard-footer b2b-hidden">
         <button id="wizardCancel2Btn" type="button" class="uget-btn uget-btn-outline uget-btn-sm">Cancelar</button>
         <button id="wizardSubmitBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">Salvar convênio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LINKS DE CONVÊNIOS DO CLUBE ("Adicionar via link") -->
+  <div id="clubLinksModal" class="uget-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="clubLinksModalTitle">
+    <div class="uget-modal-sheet" style="max-width:660px;">
+      <div style="padding:22px 28px; background:var(--uget-gradient-navy); color:#fff; display:flex; justify-content:space-between; align-items:flex-start; gap:14px;">
+        <div>
+          <span class="uget-eyebrow" style="color:#E9D5FF; margin-bottom:4px;">Importação Automática com IA</span>
+          <h3 id="clubLinksModalTitle" class="uget-h4" style="color:#fff; margin:0;">Links de Convênios do Clube</h3>
+        </div>
+        <button id="clubLinksCloseBtn" type="button" class="uget-btn uget-btn-soft uget-btn-sm" aria-label="Fechar modal" style="min-height:36px; padding:0 14px;">✕</button>
+      </div>
+      <div class="uget-modal-body">
+        <div id="b2bClubLinksMount"></div>
+      </div>
+      <div class="uget-modal-footer">
+        <button id="clubLinksCancelBtn" type="button" class="uget-btn uget-btn-outline uget-btn-sm">Cancelar</button>
+        <button id="clubLinksSaveBtn" type="button" class="uget-btn uget-btn-brand uget-btn-sm">
+          <span data-uget-icon="check" data-size="15"></span>
+          <span>Salvar e sincronizar links</span>
+        </button>
       </div>
     </div>
   </div>

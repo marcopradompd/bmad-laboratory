@@ -1,11 +1,11 @@
 ---
 documentType: UX Design Specification
 productName: uGet — O Aplicativo de Alerta de Benefícios
-version: "1.4"
-date: "2026-11-29"
+version: "1.5"
+date: "2026-12-06"
 prdReference: "./uget_prd.md"
-designSystemReference: "../ugetds/index.html (ugetds v1.2)"
-status: "v1.4 — Especificação Sincronizada com o MVP"
+designSystemReference: "../ugetds/index.html (ugetds v1.3)"
+status: "v1.5 — Especificação Sincronizada com o MVP"
 ---
 
 # Especificação de UX (UX Design Specification) — uGet
@@ -186,7 +186,8 @@ A notificação push é a **principal interface do uGet**. Ela precisa ser compr
 | **Stepper Multi-Step** | `.uget-stepper`, `.uget-step-pill` (`.is-active`, `.is-done`) | Navegação entre etapas com indicador numérico e retorno clicável sem perda de estado |
 | **Switch Toggle** | `.uget-switch`, `.uget-switch-track` | Controle booleano acessível (`role="switch"`) para privacidade e preferências |
 | **Menu de Ações (3 Pontinhos)** | `.uget-kebab-btn` + `.uget-action-menu` (`UgetDS.openActionMenu`) | Gatilho circular `36×36px` com `more-vertical` e dropdown `position: fixed` (padrão único em Convênios, Clubes e Parceiros) |
-| **Ícones** | `[data-uget-icon="..."]` (`ugetds.js`) | **30 ícones SVG autorais** (`pin-uget`, `geo-radar`, `bell-smart`, `qr-redeem`, `plus`, `check-circle`, `alert-triangle`, `x-circle`, `more-vertical`, `edit`, `trash`, etc.) |
+| **Tooltip Info & Chips de Link** | `.uget-info-tip`, `.uget-chip-list`, `.uget-link-chip`, `UgetDS.createLinkImporter` | Tooltip acessível (`hover`/`focus`) e chips com quebra automática (`flex-wrap: wrap`) + botão `×` para links de convênios |
+| **Ícones** | `[data-uget-icon="..."]` (`ugetds.js`) | **32 ícones SVG autorais** (`pin-uget`, `geo-radar`, `bell-smart`, `qr-redeem`, `plus`, `info`, `link`, `check-circle`, `alert-triangle`, `x-circle`, `more-vertical`, `edit`, `trash`, etc.) |
 
 ---
 
@@ -271,10 +272,18 @@ Substitui botões soltos de troca de produto e o botão "Sair" avulso no `<heade
 - **Alternância Entrar / Criar conta:** segmented pill permitindo acesso com conta existente (incluindo beneficiários cadastrados pelo clube ou conta demo `associado@uget.app`) ou criação rápida de conta.
 - **Transição e Logout:** após autenticação, libera os controles de localização/GPS no header, exibe o app completo (`#appMainShell`) com o titular sincronizado no `uGet Pass 3D` e permite retorno limpo à tela de login ao clicar em **Sair**.
 
+### 9.10. Importação Automática de Convênios via Link (IA) — `ugetds v1.3`
+- **Componente Reutilizável (`UgetDS.createLinkImporter`):**
+  - **Modo Accordion (Central de Cadastros — Modal de Clube):** inicialmente fechado com rótulo **"Adicionar via link"** e ícone `info` exibindo o tooltip *"Adicione convênios e promoções automaticamente inserindo apenas o link da página de promoções de onde você deseja extraí-los. OBS: você só pode adicionar os convênios referentes ao seu clube ou associação."*
+  - **Campos:** URL (`https://...`), **Apelido do link** (com ícone `info` *"Dê um apelido para o seu link. Ex.: Nossos parceiros"*) e botão **Adicionar** (valida URL, impede duplicidade e limpa os inputs).
+  - **Chips em linha com quebra automática:** `.uget-chip-list` (`flex-wrap: wrap; gap: 8px`) exibindo cada link como `.uget-link-chip` com apelido, URL completa no `title` e botão `×` acessível.
+- **Modo Modal (Portal de Clubes e Parceiros):** botão **"Adicionar via link"** (`.uget-btn-outline`) ao lado de **"+ Criar novo convênio"** abre `#clubLinksModal` já preenchido com os links da Central de Cadastros. Ao clicar em **Salvar e sincronizar links**, absorve novos convênios e exibe toast verde (`success`).
+- **Identificação de Origem na Tabela:** convênios extraídos exibem o selo discreto `.uget-link-origin-badge` com o apelido do link e são gerenciáveis normalmente pelo menu `⋮`.
+
 ---
 
 ## 10. Checklist de Entrega do MVP
 - [x] PRD aprovado e atualizado ([uget_prd.md](./uget_prd.md))
-- [x] Design System `ugetds` v1.2 validado com Toasts Semânticos, Menu Dropdown de Ações (`UgetDS.openActionMenu`), Accordion, Modal, Stepper, Switch, Tabs, Menu Unificado e 30 ícones SVG ([ugetds](../ugetds/index.html))
+- [x] Design System `ugetds` v1.3 validado com Toasts Semânticos, Menu Dropdown de Ações, Accordion, Modal, Stepper, Switch, Tooltip Info, Link Chips (`UgetDS.createLinkImporter`), Tabs, Menu Unificado e 32 ícones SVG ([ugetds](../ugetds/index.html))
 - [x] Arquitetura de informação, fluxos, telas, estados e diretrizes de UX Writing especificados (`uget_ux_spec.md`)
-- [x] MVP completo implementado (Módulos 1 a 7 — 3 plataformas com login unificado + Manual Interativo [uget_manual_uso.html](./uget_manual_uso.html) + 41/41 testes E2E passando).
+- [x] MVP completo implementado (Módulos 1 a 7 + Importação via Link + Persistência em disco/localStorage + Manual Interativo [uget_manual_uso.html](./uget_manual_uso.html) + 42/42 testes E2E passando).

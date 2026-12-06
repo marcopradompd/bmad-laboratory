@@ -137,6 +137,12 @@
     benefitsTableCount: document.getElementById('benefitsTableCount'),
     benefitsBody: document.getElementById('b2bBenefitsBody'),
     openNewBenefitBtn: document.getElementById('openNewBenefitBtn'),
+    openClubLinksBtn: document.getElementById('openClubLinksBtn'),
+    clubLinksModal: document.getElementById('clubLinksModal'),
+    clubLinksCloseBtn: document.getElementById('clubLinksCloseBtn'),
+    clubLinksCancelBtn: document.getElementById('clubLinksCancelBtn'),
+    clubLinksSaveBtn: document.getElementById('clubLinksSaveBtn'),
+    b2bClubLinksMount: document.getElementById('b2bClubLinksMount'),
     rowActionMenu: document.getElementById('b2bRowActionMenu'),
     // Wizard
     wizardModal: document.getElementById('benefitWizardModal'),
@@ -693,6 +699,11 @@
         : '100%';
     els.kpiSavings.textContent = `R$ ${Number(data.kpis.totalEstimatedSavingsBrl).toFixed(2).replace('.', ',')}`;
 
+    if (els.openClubLinksBtn) {
+      const canManageLinks = data.scope.role === 'CLUB_MANAGER' || data.scope.role === 'SUPER_ADMIN';
+      els.openClubLinksBtn.classList.toggle('b2b-hidden', !canManageLinks);
+    }
+
     renderBenefitsTable(data.benefits);
     if (window.UgetDS) {
       window.UgetDS.renderIcons();
@@ -729,10 +740,14 @@
 
     benefits.forEach((b) => {
       const tr = document.createElement('tr');
+      const originHtml = b.sourceLinkAlias
+        ? `<div style="margin-top:2px;"><span class="uget-link-origin-badge" title="${escapeHtml(b.sourceLinkUrl || '')}"><span data-uget-icon="link" data-size="11"></span><span>${escapeHtml(b.sourceLinkAlias)}</span></span></div>`
+        : '';
       tr.innerHTML = `
         <td>
           <strong style="display:block;">${escapeHtml(b.partnerName)}</strong>
           <span style="font-size:0.78rem; color:var(--uget-ink-muted);">${escapeHtml(b.title)}</span>
+          ${originHtml}
         </td>
         <td><span class="uget-badge uget-badge-purple">${escapeHtml(b.clubName)}</span></td>
         <td><span class="uget-badge uget-badge-berry uget-mono">${escapeHtml(b.discountLabel)}</span></td>
@@ -755,9 +770,148 @@
     });
   }
 
+  /* ==================== MODAL "ADICIONAR VIA LINK" (LINKS DO CLUBE) ==================== */
+  let b2bLinkImporter = null;
+
+  function extractOfflineBenefitsForLinks(club, links) {
+    if (!Array.isArray(links) || links.length === 0) return 0;
+    const allBenefits = readShared(SHARED_BENEFITS_KEY, DEMO_BENEFITS);
+    let added = 0;
+
+    links.forEach((lnk) => {
+      const exists = allBenefits.some(
+        (b) =>
+          b.clubId === club.id &&
+          (b.sourceLinkId === lnk.id || (b.sourceLinkUrl && b.sourceLinkUrl.toLowerCase() === lnk.url.toLowerCase()))
+      );
+      if (exists) return;
+
+      let hostname = 'parceiro.com.br';
+      try {
+        hostname = new URL(lnk.url).hostname.replace(/^www\./, '');
+      } catch {
+        // ignore
+      }
+      const brandLabel = hostname.split('.')[0] || 'Parceiro';
+      const capBrand = brandLabel.charAt(0).toUpperCase() + brandLabel.slice(1);
+
+      allBenefits.unshift(
+        {
+          id: `ben-lnk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          clubId: club.id,
+          clubName: club.name,
+          partnerId: `ptr-lnk-${brandLabel}`,
+          partnerName: `${capBrand} · ${lnk.alias}`,
+          title: `Convênio ${lnk.alias} — Condição Especial ${club.name}`,
+          discountLabel: '15% OFF',
+          rules: `Benefício extraído via link "${lnk.alias}" (${hostname}). Apresente seu uGet Pass no atendimento.`,
+          isActive: true,
+          beneficiaries: [],
+          sourceLinkId: lnk.id,
+          sourceLinkAlias: lnk.alias,
+          sourceLinkUrl: lnk.url
+        },
+        {
+          id: `ben-lnk-${Date.now() + 1}-${Math.random().toString(36).slice(2, 6)}`,
+          clubId: club.id,
+          clubName: club.name,
+          partnerId: `ptr-lnk-rede-${brandLabel}`,
+          partnerName: `Rede Conveniada ${lnk.alias}`,
+          title: `Vantagem Exclusiva ${lnk.alias}`,
+          discountLabel: '20% OFF',
+          rules: `Desconto exclusivo para associados ${club.name} extraído de "${lnk.alias}".`,
+          isActive: true,
+          beneficiaries: [],
+          sourceLinkId: lnk.id,
+          sourceLinkAlias: lnk.alias,
+          sourceLinkUrl: lnk.url
+        }
+      );
+      added += 2;
+    });
+
+    if (added > 0) {
+      state.offlineBenefits = allBenefits;
+      writeShared(SHARED_BENEFITS_KEY, allBenefits);
+    }
+    return added;
+  }
+
+  async function openClubLinksModal() {
+    closeRowActionMenu();
+    if (!els.clubLinksModal || !b2bLinkImporter) return;
+
+    if (state.offlineMode) {
+      const clubs = readShared(SHARED_CLUBS_KEY, DEMO_CLUBS);
+      const currentClub = clubs.find((c) => c.id === state.offlineTenantId);
+      b2bLinkImporter.setLinks((currentClub && currentClub.promoLinks) || []);
+    } else {
+      const res = await fetch('/api/v1/b2b/club-links', { headers: authHeaders(false) });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        toast('Acesso restrito', err.error || 'Não foi possível carregar os links do clube.', 'Links', 'AVISO', 'warning');
+        return;
+      }
+      const data = await res.json();
+      b2bLinkImporter.setLinks(data.links || []);
+    }
+
+    els.clubLinksModal.classList.add('is-open');
+    if (window.UgetDS) window.UgetDS.renderIcons(els.clubLinksModal);
+  }
+
+  function closeClubLinksModal() {
+    if (els.clubLinksModal) els.clubLinksModal.classList.remove('is-open');
+  }
+
+  async function saveClubLinksModal() {
+    if (!b2bLinkImporter) return;
+    const links = b2bLinkImporter.getLinks();
+    let extractedCount = 0;
+
+    if (state.offlineMode) {
+      const clubs = readShared(SHARED_CLUBS_KEY, DEMO_CLUBS);
+      let currentClub = clubs.find((c) => c.id === state.offlineTenantId);
+      if (!currentClub) {
+        currentClub = { id: state.offlineTenantId, name: state.user?.orgName || 'Seu Clube', promoLinks: [] };
+        clubs.push(currentClub);
+      }
+      currentClub.promoLinks = links;
+      writeShared(SHARED_CLUBS_KEY, clubs);
+      extractedCount = extractOfflineBenefitsForLinks(currentClub, links);
+    } else {
+      await ensureCsrf();
+      const res = await fetch('/api/v1/b2b/club-links', {
+        method: 'PUT',
+        headers: authHeaders(true),
+        body: JSON.stringify({ links })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        toast('Não foi possível sincronizar', err.error || 'Revise os links informados.', 'Links', 'ERRO', 'error');
+        return;
+      }
+      const data = await res.json();
+      extractedCount = Number(data.extractedCount || 0);
+    }
+
+    closeClubLinksModal();
+    await loadDashboard();
+    toast(
+      'Links sincronizados com sucesso',
+      extractedCount > 0
+        ? `${extractedCount} novo(s) convênio(s) absorvido(s) automaticamente para o seu clube.`
+        : 'Lista de links do clube atualizada.',
+      'Links',
+      'SINCRONIZADO',
+      'success'
+    );
+  }
+
   function performLogout() {
     closeRowActionMenu();
     closeBenefitWizard();
+    closeClubLinksModal();
     closeConfirmDialog();
     state.accessToken = null;
     state.dashboard = null;
@@ -1061,6 +1215,23 @@
       }
     });
 
+    /* Eventos do Modal "Adicionar via link" (Links do Clube) */
+    if (window.UgetDS && typeof window.UgetDS.createLinkImporter === 'function' && els.b2bClubLinksMount) {
+      b2bLinkImporter = window.UgetDS.createLinkImporter(els.b2bClubLinksMount, {
+        mode: 'inline',
+        idPrefix: 'b2bClubLinks'
+      });
+    }
+    if (els.openClubLinksBtn) els.openClubLinksBtn.addEventListener('click', openClubLinksModal);
+    if (els.clubLinksCloseBtn) els.clubLinksCloseBtn.addEventListener('click', closeClubLinksModal);
+    if (els.clubLinksCancelBtn) els.clubLinksCancelBtn.addEventListener('click', closeClubLinksModal);
+    if (els.clubLinksSaveBtn) els.clubLinksSaveBtn.addEventListener('click', saveClubLinksModal);
+    if (els.clubLinksModal) {
+      els.clubLinksModal.addEventListener('click', (e) => {
+        if (e.target === els.clubLinksModal) closeClubLinksModal();
+      });
+    }
+
     /* Eventos do Dialog de Confirmação */
     els.confirmNoBtn.addEventListener('click', closeConfirmDialog);
     els.confirmYesBtn.addEventListener('click', async () => {
@@ -1081,6 +1252,8 @@
       if (e.key !== 'Escape') return;
       if (els.confirmModal.classList.contains('is-open')) {
         closeConfirmDialog();
+      } else if (els.clubLinksModal && els.clubLinksModal.classList.contains('is-open')) {
+        closeClubLinksModal();
       } else if (state.openRowMenuTrigger) {
         closeRowActionMenu();
       } else if (state.wizard.isOpen) {

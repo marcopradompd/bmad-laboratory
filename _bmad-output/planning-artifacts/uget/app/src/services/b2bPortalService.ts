@@ -13,6 +13,7 @@ import { decryptPii, encryptPii, hashPassword } from '../security/cryptoService.
 import { isValidEmail, sanitizeCpf, sanitizeText } from '../security/owaspGuard.ts';
 import { verifyAndValidatePassCode } from './passSurveyService.ts';
 import { recordAudit } from './auditService.ts';
+import { syncClubPromoLinks, type PromoLinkInput } from './linkImportService.ts';
 import { ROLES, type AccessTokenPayload } from '../types/security.ts';
 import type {
   BenefitBeneficiaryInput,
@@ -525,4 +526,53 @@ export function updateActorOrganization(
   }
 
   throw new Error('FORBIDDEN:Permissão insuficiente para editar dados da instituição.');
+}
+
+export function getTenantClubPromoLinks(actor: AccessTokenPayload, requestedClubId?: string) {
+  if (actor.role === ROLES.CLUB_MANAGER) {
+    if (!actor.tenantId) throw new Error('FORBIDDEN:Conta sem clube vinculado.');
+    if (requestedClubId && requestedClubId !== actor.tenantId) {
+      throw new Error('FORBIDDEN:Você só pode acessar os links do seu próprio clube ou associação.');
+    }
+    const club = catalogStore.getClubById(actor.tenantId);
+    if (!club) throw new Error('VALIDATION:Clube não encontrado.');
+    return { clubId: club.id, clubName: club.name, links: club.promoLinks || [] };
+  }
+
+  if (actor.role === ROLES.SUPER_ADMIN) {
+    const targetId = requestedClubId || catalogStore.listClubs(true)[0]?.id;
+    const club = targetId ? catalogStore.getClubById(targetId) : null;
+    if (!club) throw new Error('VALIDATION:Clube não encontrado.');
+    return { clubId: club.id, clubName: club.name, links: club.promoLinks || [] };
+  }
+
+  throw new Error('FORBIDDEN:Apenas gestores de clube ou administradores podem gerenciar links de convênios.');
+}
+
+export async function updateTenantClubPromoLinks(
+  actor: AccessTokenPayload,
+  input: { clubId?: string; links: PromoLinkInput[] },
+  ctx: { ip: string; correlationId: string }
+) {
+  let targetClubId: string | undefined;
+  if (actor.role === ROLES.CLUB_MANAGER) {
+    if (!actor.tenantId) throw new Error('FORBIDDEN:Conta sem clube vinculado.');
+    if (input.clubId && input.clubId !== actor.tenantId) {
+      throw new Error('FORBIDDEN:Você só pode adicionar convênios referentes ao seu próprio clube ou associação.');
+    }
+    targetClubId = actor.tenantId;
+  } else if (actor.role === ROLES.SUPER_ADMIN) {
+    targetClubId = input.clubId || catalogStore.listClubs(true)[0]?.id;
+  } else {
+    throw new Error('FORBIDDEN:Apenas gestores de clube ou administradores podem gerenciar links de convênios.');
+  }
+
+  if (!targetClubId) throw new Error('VALIDATION:Clube não identificado.');
+  const result = await syncClubPromoLinks(actor, targetClubId, input.links, ctx);
+  return {
+    clubId: targetClubId,
+    links: result.links,
+    extractedCount: result.extractedBenefits.length,
+    extractedBenefits: result.extractedBenefits
+  };
 }

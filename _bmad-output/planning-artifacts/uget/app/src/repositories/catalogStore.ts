@@ -324,14 +324,19 @@ export class InMemoryCatalogStore {
     return { ...existing };
   }
 
-  updateClub(id: string, patch: Partial<Pick<ClubRecord, 'name' | 'segment' | 'membersEstimate'>>): ClubRecord | null {
+  updateClub(id: string, patch: Partial<Pick<ClubRecord, 'name' | 'segment' | 'membersEstimate' | 'promoLinks'>>): ClubRecord | null {
     const existing = this.clubs.get(id);
     if (!existing) return null;
     if (patch.name !== undefined) existing.name = patch.name;
     if (patch.segment !== undefined) existing.segment = patch.segment;
     if (patch.membersEstimate !== undefined) existing.membersEstimate = patch.membersEstimate;
+    if (patch.promoLinks !== undefined) existing.promoLinks = patch.promoLinks.map((l) => ({ ...l }));
     this.persist();
-    return { ...existing };
+    return { ...existing, promoLinks: (existing.promoLinks || []).map((l) => ({ ...l })) };
+  }
+
+  setClubPromoLinks(id: string, promoLinks: NonNullable<ClubRecord['promoLinks']>): ClubRecord | null {
+    return this.updateClub(id, { promoLinks });
   }
 
   deleteClub(id: string): boolean {

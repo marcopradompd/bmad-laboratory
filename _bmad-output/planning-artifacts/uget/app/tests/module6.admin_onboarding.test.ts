@@ -72,7 +72,18 @@ async function runTests() {
     assert.equal(denied.status, 403);
     console.log('✓ 1. Proteção administrativa bloqueia usuários sem perfil SUPER_ADMIN (HTTP 403)');
 
-    // 2. Cadastro de novo Clube + Gestor + Login imediato no Portal de Clubes e Parceiros
+    // 2. Cadastro de novo Clube + Gestor + Links de Promoções -> Extração automática e integração B2B!
+    const ssrfClubRes = await fetch(`${baseUrl}/api/v1/admin/clubs`, {
+      method: 'POST',
+      headers: admin.headers,
+      body: JSON.stringify({
+        name: 'Clube Teste SSRF',
+        segment: 'Teste',
+        promoLinks: [{ url: 'http://localhost:4000/interno', alias: 'SSRF' }]
+      })
+    });
+    assert.equal(ssrfClubRes.status, 400);
+
     const createClubRes = await fetch(`${baseUrl}/api/v1/admin/clubs`, {
       method: 'POST',
       headers: admin.headers,
@@ -81,25 +92,42 @@ async function runTests() {
         segment: 'Entidade de Classe',
         membersEstimate: 12000,
         managerEmail: 'gestor@sengeba.uget.app',
-        managerPassword: 'SengeManagerPassword2026'
+        managerPassword: 'SengeManagerPassword2026',
+        promoLinks: [
+          { url: 'https://sengeba.exemplo.org/convenios', alias: 'Nossos parceiros' }
+        ]
       })
     });
     assert.equal(createClubRes.status, 201);
-    const { club, managerCreated } = (await createClubRes.json()) as {
-      club: { id: string; name: string };
+    const { club, managerCreated, extractedCount } = (await createClubRes.json()) as {
+      club: { id: string; name: string; promoLinks?: Array<{ alias: string }> };
       managerCreated: boolean;
+      extractedCount: number;
     };
     assert.equal(managerCreated, true);
+    assert.ok(extractedCount >= 1);
+    assert.equal(club.promoLinks?.[0]?.alias, 'Nossos parceiros');
 
-    // Gestor recém-criado já consegue logar e abrir seu dashboard isolado!
+    // Gestor recém-criado já consegue logar, ver os links cadastrados pelo Admin e os convênios absorvidos!
     const newClubMgr = await login('gestor@sengeba.uget.app', 'SengeManagerPassword2026');
     const mgrDashRes = await fetch(`${baseUrl}/api/v1/b2b/dashboard`, {
       headers: { Authorization: `Bearer ${newClubMgr.token}` }
     });
     assert.equal(mgrDashRes.status, 200);
-    const mgrDash = (await mgrDashRes.json()) as { scope: { tenantId: string } };
+    const mgrDash = (await mgrDashRes.json()) as {
+      scope: { tenantId: string };
+      benefits: Array<{ sourceLinkAlias?: string }>;
+    };
     assert.equal(mgrDash.scope.tenantId, club.id);
-    console.log('✓ 2. Cadastro de novo Clube + Gestor integrado ao login do Portal');
+    assert.ok(mgrDash.benefits.some((b) => b.sourceLinkAlias === 'Nossos parceiros'));
+
+    const mgrLinksRes = await fetch(`${baseUrl}/api/v1/b2b/club-links`, {
+      headers: { Authorization: `Bearer ${newClubMgr.token}` }
+    });
+    assert.equal(mgrLinksRes.status, 200);
+    const mgrLinksData = (await mgrLinksRes.json()) as { links: Array<{ alias: string }> };
+    assert.equal(mgrLinksData.links[0]?.alias, 'Nossos parceiros');
+    console.log('✓ 2. Cadastro de novo Clube + Gestor + Extração via Link integrados ao Portal B2B (anti-SSRF ativo)');
 
     // 3. Cadastro de novo Parceiro + Unidade + Gestor
     const createPtrRes = await fetch(`${baseUrl}/api/v1/admin/partners`, {

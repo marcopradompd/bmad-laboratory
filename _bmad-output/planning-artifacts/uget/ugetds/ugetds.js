@@ -37,7 +37,9 @@
     'shield': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8.5 8 9.5 4.5-1 8-4.5 8-9.5V6l-8-3Z"/></svg>',
     'logout': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
     'grid-apps': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="15" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/></svg>',
-    'plus': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+    'plus': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    'info': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+    'link': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>'
   };
 
   const UgetDS = {
@@ -388,6 +390,241 @@
       }
       this._actionMenuEl.style.left = `${Math.round(left)}px`;
       this._actionMenuEl.style.top = `${Math.round(top)}px`;
+    },
+
+    /* Componente Reutilizável: Adicionar via link (Accordion ou Inline com Chips) */
+    createLinkImporter(containerEl, options = {}) {
+      if (!containerEl) return null;
+      const mode = options.mode === 'inline' ? 'inline' : 'accordion';
+      const idPrefix = options.idPrefix || `ugetLinkImp_${Math.random().toString(36).slice(2, 7)}`;
+      const onChange = typeof options.onChange === 'function' ? options.onChange : null;
+
+      const HEADER_TOOLTIP =
+        'Adicione convênios e promoções automaticamente inserindo apenas o link da página de promoções de onde você deseja extraí-los. OBS: você só pode adicionar os convênios referentes ao seu clube ou associação.';
+      const ALIAS_TOOLTIP = 'Dê um apelido para o seu link. Ex.: Nossos parceiros';
+
+      let links = [];
+
+      const escapeAttr = (s) =>
+        String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+      const buildInfoTip = (text, label) => `
+        <span class="uget-info-tip">
+          <span role="button" tabindex="0" class="uget-info-tip-btn" aria-label="${escapeAttr(label)}" data-uget-tip-stop>
+            <span data-uget-icon="info" data-size="13"></span>
+          </span>
+          <span class="uget-info-tip-bubble" role="tooltip">${escapeAttr(text)}</span>
+        </span>
+      `;
+
+      const innerBodyHtml = `
+        <div class="uget-link-importer-grid">
+          <div class="uget-field">
+            <label for="${idPrefix}_url" class="uget-label">Link da página (URL)</label>
+            <input id="${idPrefix}_url" class="uget-input" type="url" placeholder="https://clube.com.br/convenios" />
+          </div>
+          <div class="uget-field">
+            <label for="${idPrefix}_alias" class="uget-label" style="display:inline-flex; align-items:center; gap:6px;">
+              <span>Apelido do link</span>
+              ${buildInfoTip(ALIAS_TOOLTIP, 'Ajuda sobre apelido do link')}
+            </label>
+            <input id="${idPrefix}_alias" class="uget-input" type="text" placeholder="Ex.: Nossos parceiros" maxlength="60" />
+          </div>
+          <button id="${idPrefix}_addBtn" type="button" class="uget-btn uget-btn-navy uget-btn-sm" style="height:44px; padding:0 18px;">
+            <span data-uget-icon="plus" data-size="15"></span>
+            <span>Adicionar</span>
+          </button>
+        </div>
+        <div id="${idPrefix}_chips" class="uget-chip-list" aria-live="polite"></div>
+        <p id="${idPrefix}_empty" style="margin:10px 0 0; font-size:0.76rem; color:var(--uget-ink-muted);">Nenhum link adicionado ainda.</p>
+      `;
+
+      if (mode === 'accordion') {
+        containerEl.innerHTML = `
+          <div id="${idPrefix}_acc" class="uget-accordion is-tip-safe">
+            <button id="${idPrefix}_trigger" type="button" class="uget-accordion-trigger" aria-expanded="false">
+              <span style="display:inline-flex; align-items:center; gap:8px;">
+                <span data-uget-icon="link" data-size="16"></span>
+                <span>Adicionar via link</span>
+                ${buildInfoTip(HEADER_TOOLTIP, 'Informações sobre adicionar via link')}
+              </span>
+              <span class="uget-accordion-chevron" data-uget-icon="chevron-down" data-size="16"></span>
+            </button>
+            <div class="uget-accordion-panel">
+              ${innerBodyHtml}
+            </div>
+          </div>
+        `;
+      } else {
+        containerEl.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+            <span data-uget-icon="link" data-size="16" style="color:var(--uget-purple);"></span>
+            <strong style="font-size:0.9rem; color:var(--uget-navy);">Adicionar via link</strong>
+            ${buildInfoTip(HEADER_TOOLTIP, 'Informações sobre adicionar via link')}
+          </div>
+          ${innerBodyHtml}
+        `;
+      }
+
+      this.renderIcons(containerEl);
+
+      // Evita que clicar no ícone de info dispare o toggle do accordion
+      containerEl.querySelectorAll('[data-uget-tip-stop]').forEach((tipBtn) => {
+        tipBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        });
+      });
+
+      const accEl = containerEl.querySelector(`#${idPrefix}_acc`);
+      const triggerEl = containerEl.querySelector(`#${idPrefix}_trigger`);
+      const urlInput = containerEl.querySelector(`#${idPrefix}_url`);
+      const aliasInput = containerEl.querySelector(`#${idPrefix}_alias`);
+      const addBtn = containerEl.querySelector(`#${idPrefix}_addBtn`);
+      const chipsWrap = containerEl.querySelector(`#${idPrefix}_chips`);
+      const emptyEl = containerEl.querySelector(`#${idPrefix}_empty`);
+
+      function setOpen(open) {
+        if (!accEl || !triggerEl) return;
+        accEl.classList.toggle('is-open', Boolean(open));
+        triggerEl.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+
+      if (triggerEl && accEl) {
+        triggerEl.addEventListener('click', () => {
+          setOpen(!accEl.classList.contains('is-open'));
+        });
+      }
+
+      function normalizeUrl(raw) {
+        const trimmed = String(raw || '').trim();
+        if (!/^https?:\/\//i.test(trimmed)) return null;
+        try {
+          const parsed = new URL(trimmed);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+          return parsed.href;
+        } catch {
+          return null;
+        }
+      }
+
+      function renderChips() {
+        chipsWrap.innerHTML = '';
+        emptyEl.style.display = links.length ? 'none' : 'block';
+        links.forEach((item, idx) => {
+          const chip = document.createElement('span');
+          chip.className = 'uget-link-chip';
+          chip.setAttribute('title', item.url);
+
+          const iconSpan = document.createElement('span');
+          iconSpan.setAttribute('data-uget-icon', 'link');
+          iconSpan.setAttribute('data-size', '13');
+          chip.appendChild(iconSpan);
+
+          const labelSpan = document.createElement('span');
+          labelSpan.className = 'uget-link-chip-label';
+          labelSpan.textContent = item.alias || item.url;
+          chip.appendChild(labelSpan);
+
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'uget-link-chip-remove';
+          rmBtn.setAttribute('aria-label', `Remover link ${item.alias || item.url}`);
+          rmBtn.textContent = '×';
+          rmBtn.addEventListener('click', () => {
+            links.splice(idx, 1);
+            renderChips();
+            if (onChange) onChange(getLinks());
+          });
+          chip.appendChild(rmBtn);
+          chipsWrap.appendChild(chip);
+        });
+        UgetDS.renderIcons(chipsWrap);
+      }
+
+      function handleAdd() {
+        const normalized = normalizeUrl(urlInput.value);
+        if (!normalized) {
+          UgetDS.toast({
+            variant: 'warning',
+            title: 'Link inválido',
+            message: 'Informe uma URL válida começando com http:// ou https://.'
+          });
+          urlInput.focus();
+          return;
+        }
+        const alias = aliasInput.value.trim();
+        if (alias.length < 2) {
+          UgetDS.toast({
+            variant: 'warning',
+            title: 'Informe o apelido do link',
+            message: 'Dê um apelido curto para identificar este link (ex.: Nossos parceiros).'
+          });
+          aliasInput.focus();
+          return;
+        }
+        const dup = links.some((l) => l.url.toLowerCase() === normalized.toLowerCase());
+        if (dup) {
+          UgetDS.toast({
+            variant: 'warning',
+            title: 'Link já adicionado',
+            message: 'Este endereço já está na sua lista.'
+          });
+          return;
+        }
+
+        links.push({
+          id: `lnk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          url: normalized,
+          alias
+        });
+        urlInput.value = '';
+        aliasInput.value = '';
+        renderChips();
+        if (onChange) onChange(getLinks());
+      }
+
+      addBtn.addEventListener('click', handleAdd);
+      [urlInput, aliasInput].forEach((inp) => {
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handleAdd();
+          }
+        });
+      });
+
+      function getLinks() {
+        return links.map((l) => ({ ...l }));
+      }
+
+      function setLinks(nextLinks) {
+        links = Array.isArray(nextLinks)
+          ? nextLinks
+              .filter((l) => l && l.url)
+              .map((l) => ({
+                id: l.id || `lnk-${Math.random().toString(36).slice(2, 8)}`,
+                url: String(l.url),
+                alias: String(l.alias || l.url)
+              }))
+          : [];
+        renderChips();
+      }
+
+      function reset() {
+        links = [];
+        urlInput.value = '';
+        aliasInput.value = '';
+        setOpen(false);
+        renderChips();
+      }
+
+      renderChips();
+      return { getLinks, setLinks, reset, setOpen };
     },
 
     initCopyTokens() {

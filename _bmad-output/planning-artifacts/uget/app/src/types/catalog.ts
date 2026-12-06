@@ -10,6 +10,15 @@ export type BenefitCategory =
   | 'Serviços'
   | 'Varejo';
 
+export interface ClubPromoLinkRecord {
+  id: string;
+  url: string;
+  alias: string;
+  addedAt: string;
+  lastSyncedAt?: string;
+  extractedCount?: number;
+}
+
 export interface ClubRecord {
   id: string;
   slug: string;
@@ -17,6 +26,7 @@ export interface ClubRecord {
   segment: string;
   membersEstimate: number;
   isActive: boolean;
+  promoLinks?: ClubPromoLinkRecord[];
 }
 
 export interface PartnerUnitRecord {
@@ -55,6 +65,9 @@ export interface BenefitRecord {
   validWindowLabel: string;
   isVip: boolean;
   isActive: boolean;
+  sourceLinkId?: string;
+  sourceLinkAlias?: string;
+  sourceLinkUrl?: string;
 }
 
 export interface EnrichedBenefitItem {

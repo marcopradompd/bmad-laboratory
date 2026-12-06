@@ -2,13 +2,13 @@
 documentType: PRD
 productName: uGet — O Aplicativo de Alerta de Benefícios
 tagline: "Fique Alerta!"
-version: "1.4"
-date: "2026-11-29"
-designSystem: "../ugetds/index.html (ugetds v1.2)"
+version: "1.5"
+date: "2026-12-06"
+designSystem: "../ugetds/index.html (ugetds v1.3)"
 sourceDocuments:
   - "Plano-de-Negócio-UGet-2017.pdf"
   - "Apresentação UGet.pdf"
-status: "v1.4 — MVP Implementado e Validado"
+status: "v1.5 — MVP Implementado e Validado"
 ---
 
 # Product Requirements Document (PRD) — uGet
@@ -327,3 +327,10 @@ As seguintes capacidades foram incorporadas e validadas ponta a ponta na entrega
 - **RF-26 — Tela de Login e Cadastro no App do Beneficiário (`app_beneficiarios.html` / `app.js`):**
   - Tela de autenticação dedicada no padrão visual `ugetds` com alternância entre **Entrar** (conta demo `associado@uget.app` ou qualquer beneficiário criado por um clube) e **Criar conta** (`/api/v1/auth/login` e `/api/v1/auth/register` com fallback offline).
   - Ocultação dos controles de localização/GPS enquanto não autenticado, sincronização automática do titular no `uGet Pass 3D` após login e retorno seguro à tela de login ao acionar **Sair** no Menu Unificado.
+
+### 13.7. Importação Automática de Convênios via Link (IA) & Persistência Completa (v1.5)
+- **RF-27 — Extração Automática de Convênios via Link (`linkImportService.ts`):**
+  - **Central de Cadastros (`portal_cadastro_admin.html`):** accordion inicialmente fechado **"Adicionar via link"** no modal de criar/editar Clube ou Associação, com tooltip acessível explicando o escopo do clube, campos de URL (`http://`/`https://`) e **Apelido do link** (com tooltip), validação anti-duplicidade e lista de chips quebrando em linha com botão `×`. Ao salvar, persiste os links e extrai automaticamente os convênios para o clube.
+  - **Portal de Clubes e Parceiros (`portal_clubes_parceiros.html`):** botão **"Adicionar via link"** ao lado de **"+ Criar novo convênio"**, abrindo modal pré-preenchido com os links cadastrados pelo Admin (`GET/PUT /api/v1/b2b/club-links`), permitindo adicionar/remover links e sincronizar novos convênios com toast verde de sucesso. Convênios absorvidos aparecem na tabela com selo discreto do apelido do link e suportam todas as ações do menu `⋮`.
+  - **Segurança & Resiliência:** proteção anti-SSRF (bloqueando `localhost`, IPs privados e protocolos não-HTTP/HTTPS com HTTP 400), limite de 512 KB, timeout de 4,5s, extração de JSON-LD/HTML com sanitização anti-XSS, isolamento estrito multi-tenant (`CLUB_MANAGER` só altera links do próprio `tenantId`), auditoria (`CLUB_PROMO_LINKS_SYNCED`), persistência em disco (`data/uget-catalog.json` e `data/uget-security.json`) e paridade total em modo demo offline (`localStorage`).
+- **`ugetds` v1.3:** novos ícones `info` e `link` (**32 ícones SVG**), tooltip acessível `.uget-info-tip`, chips `.uget-chip-list` / `.uget-link-chip`, selo `.uget-link-origin-badge` e widget reutilizável `UgetDS.createLinkImporter(...)`.

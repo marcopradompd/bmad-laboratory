@@ -49,11 +49,13 @@ import {
   deleteTenantBenefit,
   getActorOrganization,
   getTenantBenefitDetail,
+  getTenantClubPromoLinks,
   getTenantDashboard,
   listTenantScopedBenefits,
   toggleTenantBenefitStatus,
   updateActorOrganization,
   updateTenantBenefit,
+  updateTenantClubPromoLinks,
   validatePassAtB2bCheckout
 } from './services/b2bPortalService.ts';
 import {
@@ -755,6 +757,27 @@ export function createUgetServer(): http.Server {
         return;
       }
 
+      if (pathname === '/api/v1/b2b/club-links' && method === 'GET') {
+        const clubIdParam = parsedUrl.searchParams.get('clubId') || undefined;
+        const result = getTenantClubPromoLinks(actor, clubIdParam);
+        sendJson(res, 200, result);
+        return;
+      }
+
+      if (pathname === '/api/v1/b2b/club-links' && method === 'PUT') {
+        const body = await readJsonBody(req);
+        const result = await updateTenantClubPromoLinks(
+          actor,
+          {
+            clubId: body.clubId ? String(body.clubId) : undefined,
+            links: Array.isArray(body.links) ? body.links : []
+          },
+          { ip: clientIp, correlationId }
+        );
+        sendJson(res, 200, result);
+        return;
+      }
+
       // 9. Rotas Administrativas — Cadastro de Clubes e Parceiros (SUPER_ADMIN)
       if (pathname === '/api/v1/admin/directory' && method === 'GET') {
         const directory = getAdminDirectory(actor);
@@ -771,7 +794,8 @@ export function createUgetServer(): http.Server {
             segment: String(body.segment || ''),
             membersEstimate: body.membersEstimate !== undefined ? Number(body.membersEstimate) : undefined,
             managerEmail: body.managerEmail ? String(body.managerEmail) : undefined,
-            managerPassword: body.managerPassword ? String(body.managerPassword) : undefined
+            managerPassword: body.managerPassword ? String(body.managerPassword) : undefined,
+            promoLinks: Array.isArray(body.promoLinks) ? body.promoLinks : undefined
           },
           { ip: clientIp, correlationId }
         );
@@ -803,7 +827,8 @@ export function createUgetServer(): http.Server {
             segment: body.segment !== undefined ? String(body.segment) : undefined,
             membersEstimate: body.membersEstimate !== undefined ? Number(body.membersEstimate) : undefined,
             managerEmail: body.managerEmail ? String(body.managerEmail) : undefined,
-            managerPassword: body.managerPassword ? String(body.managerPassword) : undefined
+            managerPassword: body.managerPassword ? String(body.managerPassword) : undefined,
+            promoLinks: Array.isArray(body.promoLinks) ? body.promoLinks : undefined
           },
           { ip: clientIp, correlationId }
         );

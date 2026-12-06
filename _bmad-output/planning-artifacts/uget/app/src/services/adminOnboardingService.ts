@@ -9,6 +9,7 @@ import { hasPermission } from '../security/rbac.ts';
 import { sanitizeText } from '../security/owaspGuard.ts';
 import { registerUser } from './authService.ts';
 import { recordAudit } from './auditService.ts';
+import { syncClubPromoLinks, type PromoLinkInput } from './linkImportService.ts';
 import { ROLES, type AccessTokenPayload } from '../types/security.ts';
 import type { BenefitCategory } from '../types/catalog.ts';
 
@@ -64,6 +65,7 @@ export async function adminCreateClub(
     membersEstimate?: number;
     managerEmail?: string;
     managerPassword?: string;
+    promoLinks?: PromoLinkInput[];
   },
   ctx: { ip: string; correlationId: string }
 ) {
@@ -78,13 +80,14 @@ export async function adminCreateClub(
   const id = `club-${slug}-${crypto.randomBytes(2).toString('hex')}`;
   const membersEstimate = Math.max(0, Math.round(Number(input.membersEstimate || 1000)));
 
-  const club = catalogStore.createClub({
+  let club = catalogStore.createClub({
     id,
     slug,
     name,
     segment,
     membersEstimate,
-    isActive: true
+    isActive: true,
+    promoLinks: []
   });
 
   let managerCreated = false;
@@ -102,6 +105,13 @@ export async function adminCreateClub(
     managerCreated = true;
   }
 
+  let extractedCount = 0;
+  if (Array.isArray(input.promoLinks) && input.promoLinks.length > 0) {
+    const syncRes = await syncClubPromoLinks(actor, club.id, input.promoLinks, ctx);
+    extractedCount = syncRes.extractedBenefits.length;
+    club = catalogStore.getClubById(club.id) || club;
+  }
+
   recordAudit({
     correlationId: ctx.correlationId,
     actorId: actor.sub,
@@ -110,10 +120,10 @@ export async function adminCreateClub(
     resource: `club:${club.id}`,
     status: 'SUCCESS',
     ip: ctx.ip,
-    metadata: { managerCreated }
+    metadata: { managerCreated, extractedCount }
   });
 
-  return { club, managerCreated };
+  return { club, managerCreated, extractedCount };
 }
 
 export function adminToggleClubStatus(
@@ -147,6 +157,7 @@ export async function adminUpdateClub(
     membersEstimate?: number;
     managerEmail?: string;
     managerPassword?: string;
+    promoLinks?: PromoLinkInput[];
   },
   ctx: { ip: string; correlationId: string }
 ) {
@@ -164,7 +175,7 @@ export async function adminUpdateClub(
       ? Math.max(0, Math.round(Number(input.membersEstimate || 0)))
       : existing.membersEstimate;
 
-  const club = catalogStore.updateClub(clubId, { name, segment, membersEstimate });
+  let club = catalogStore.updateClub(clubId, { name, segment, membersEstimate });
   if (!club) throw new Error('VALIDATION:Clube não encontrado.');
 
   let managerCreated = false;
@@ -182,6 +193,13 @@ export async function adminUpdateClub(
     managerCreated = true;
   }
 
+  let extractedCount = 0;
+  if (Array.isArray(input.promoLinks)) {
+    const syncRes = await syncClubPromoLinks(actor, club.id, input.promoLinks, ctx);
+    extractedCount = syncRes.extractedBenefits.length;
+    club = catalogStore.getClubById(club.id) || club;
+  }
+
   recordAudit({
     correlationId: ctx.correlationId,
     actorId: actor.sub,
@@ -190,10 +208,10 @@ export async function adminUpdateClub(
     resource: `club:${clubId}`,
     status: 'SUCCESS',
     ip: ctx.ip,
-    metadata: { managerCreated }
+    metadata: { managerCreated, extractedCount }
   });
 
-  return { club, managerCreated };
+  return { club, managerCreated, extractedCount };
 }
 
 export function adminDeleteClub(
