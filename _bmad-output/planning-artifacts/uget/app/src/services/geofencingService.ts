@@ -81,8 +81,11 @@ export function evaluateGeofencePing(input: {
     };
   }
 
-  // 4. Busca geoespacial filtrada pelos clubes do usuário (RN-01) e janela horária (RF-06)
+  // 4. Busca geoespacial filtrada pelos clubes do usuário (RN-01), categorias de notificação e janela horária (RF-06)
   const userClubs = catalogStore.getUserClubs(input.userId);
+  const allowedCats = Array.isArray(prefs.notifyCategories)
+    ? new Set(prefs.notifyCategories.map((c) => c.toLowerCase()))
+    : null;
   const nearby = listNearbyBenefits({
     lat: input.lat,
     lon: input.lon,
@@ -90,7 +93,7 @@ export function evaluateGeofencePing(input: {
     clubIds: userClubs,
     userId: input.userId,
     currentHour
-  }).filter((item) => item.isValidNow);
+  }).filter((item) => item.isValidNow && (!allowedCats || allowedCats.has(item.partner.category.toLowerCase())));
 
   if (nearby.length === 0) {
     return {

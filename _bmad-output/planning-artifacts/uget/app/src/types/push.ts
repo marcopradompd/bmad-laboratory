@@ -33,6 +33,7 @@ export interface UserNotificationPreferences {
   dndEndHour: number;
   cooldownHours: number;
   maxDailyPushes: number;
+  notifyCategories: string[];
   updatedAt: string;
 }
 

@@ -545,7 +545,8 @@ export function createUgetServer(): http.Server {
           dndStartHour: body.dndStartHour !== undefined ? Number(body.dndStartHour) : undefined,
           dndEndHour: body.dndEndHour !== undefined ? Number(body.dndEndHour) : undefined,
           cooldownHours: body.cooldownHours !== undefined ? Number(body.cooldownHours) : undefined,
-          maxDailyPushes: body.maxDailyPushes !== undefined ? Number(body.maxDailyPushes) : undefined
+          maxDailyPushes: body.maxDailyPushes !== undefined ? Number(body.maxDailyPushes) : undefined,
+          notifyCategories: Array.isArray(body.notifyCategories) ? body.notifyCategories.map(String) : undefined
         });
         sendJson(res, 200, { preferences });
         return;

@@ -9,6 +9,8 @@
 
   const OFFLINE_PASS_KEY = 'uget_offline_pass_v1';
   const LOCAL_SURVEYS_KEY = 'uget_local_surveys_v1';
+  const LOCAL_NOTIFY_CATS_KEY = 'uget_notify_categories_v1';
+  const ALL_CATEGORIES = ['Saúde', 'Gastronomia', 'Bem-Estar', 'Educação', 'Serviços', 'Varejo'];
 
   /* Fallback local caso o usuário abra index.html direto via file:/// sem o servidor Node */
   const FALLBACK_CLUBS = [
@@ -76,6 +78,7 @@
     activeDetail: null,
     surveyRating: 5,
     consents: { gps: true, push: true, surveys: true },
+    notifyCategories: new Set(ALL_CATEGORIES),
     csrfToken: null,
     userSession: {
       authenticated: false,
@@ -111,6 +114,11 @@
     clubsGrid: document.getElementById('clubsGrid'),
     activeClubsCount: document.getElementById('activeClubsCount'),
     categoryChips: document.getElementById('categoryChips'),
+    notifyCatDropdown: document.getElementById('notifyCatDropdown'),
+    notifyCatTrigger: document.getElementById('notifyCatTrigger'),
+    notifyCatBadge: document.getElementById('notifyCatBadge'),
+    notifyCatPanel: document.getElementById('notifyCatPanel'),
+    notifyCatAll: document.getElementById('notifyCatAll'),
     benefitsGrid: document.getElementById('benefitsGrid'),
     detailModal: document.getElementById('detailModal'),
     closeDetailBtn: document.getElementById('closeDetailBtn'),
@@ -829,14 +837,18 @@
           }
         }
 
-        const nearest = state.items[0];
+        const eligibleItems = state.items.filter((it) => state.notifyCategories.has(it.partner.category));
+        const nearest = eligibleItems[0];
         if (!nearest) {
           if (window.UgetDS) {
             window.UgetDS.geoNotify({
-              title: 'Nenhum benefício perto de você',
-              message: 'Ative seus clubes ou aumente a distância para receber alertas de proximidade.',
-              badge: 'Por perto',
-              discount: 'RADAR'
+              title: state.notifyCategories.size === 0 ? 'Notificações por categoria pausadas' : 'Nenhum benefício perto de você',
+              message:
+                state.notifyCategories.size === 0
+                  ? 'Selecione ao menos uma categoria em "Receber notificações de" para voltar a receber alertas.'
+                  : 'Ative mais clubes ou marque a categoria desejada em "Receber notificações de".',
+              badge: 'Alertas',
+              discount: 'FILTRO'
             });
           }
           return;
@@ -991,6 +1003,103 @@
         fetchNearbyBenefits();
       });
     });
+
+    // Select "Receber notificações de" com checkboxes (Todos + categorias)
+    (function initNotifyCategoriesSelect() {
+      if (!els.notifyCatDropdown || !els.notifyCatTrigger || !els.notifyCatPanel) return;
+      const catCheckboxes = Array.from(els.notifyCatPanel.querySelectorAll('input[data-notify-cat]'));
+
+      // Carrega preferência salva localmente
+      try {
+        const saved = JSON.parse(localStorage.getItem(LOCAL_NOTIFY_CATS_KEY) || 'null');
+        if (Array.isArray(saved)) {
+          state.notifyCategories = new Set(saved.filter((c) => ALL_CATEGORIES.includes(c)));
+        }
+      } catch {
+        // mantém padrão (todas)
+      }
+
+      const syncUiFromState = () => {
+        catCheckboxes.forEach((cb) => {
+          cb.checked = state.notifyCategories.has(cb.getAttribute('data-notify-cat'));
+        });
+        const count = state.notifyCategories.size;
+        if (els.notifyCatAll) {
+          els.notifyCatAll.checked = count === ALL_CATEGORIES.length;
+          els.notifyCatAll.indeterminate = count > 0 && count < ALL_CATEGORIES.length;
+        }
+        if (els.notifyCatBadge) {
+          els.notifyCatBadge.textContent =
+            count === ALL_CATEGORIES.length ? 'Todos' : count === 0 ? 'Nenhum' : String(count);
+        }
+      };
+
+      const persistNotifyCategories = async () => {
+        const list = Array.from(state.notifyCategories);
+        try {
+          localStorage.setItem(LOCAL_NOTIFY_CATS_KEY, JSON.stringify(list));
+        } catch {
+          // ignore
+        }
+        if (!state.userSession.offlineMode && state.userSession.accessToken) {
+          try {
+            await ensureCsrf();
+            await fetch('/api/v1/push/preferences', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${state.userSession.accessToken}`,
+                'X-CSRF-Token': state.csrfToken
+              },
+              body: JSON.stringify({ notifyCategories: list })
+            });
+          } catch {
+            // mantém salvo localmente
+          }
+        }
+      };
+
+      const setPanelOpen = (open) => {
+        els.notifyCatPanel.classList.toggle('is-open', open);
+        els.notifyCatTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+
+      els.notifyCatTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setPanelOpen(!els.notifyCatPanel.classList.contains('is-open'));
+      });
+
+      if (els.notifyCatAll) {
+        els.notifyCatAll.addEventListener('change', () => {
+          state.notifyCategories = els.notifyCatAll.checked ? new Set(ALL_CATEGORIES) : new Set();
+          syncUiFromState();
+          persistNotifyCategories();
+        });
+      }
+
+      catCheckboxes.forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const cat = cb.getAttribute('data-notify-cat');
+          if (!cat) return;
+          if (cb.checked) state.notifyCategories.add(cat);
+          else state.notifyCategories.delete(cat);
+          syncUiFromState();
+          persistNotifyCategories();
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!els.notifyCatDropdown.contains(e.target)) setPanelOpen(false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && els.notifyCatPanel.classList.contains('is-open')) {
+          setPanelOpen(false);
+          els.notifyCatTrigger.focus();
+        }
+      });
+
+      syncUiFromState();
+    })();
 
     els.closeDetailBtn.addEventListener('click', closeDetail);
     els.detailModal.addEventListener('click', (e) => {

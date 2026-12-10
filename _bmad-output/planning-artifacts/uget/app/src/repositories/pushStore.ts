@@ -17,12 +17,22 @@ function hashToken(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
+export const ALL_NOTIFY_CATEGORIES = [
+  'Saúde',
+  'Gastronomia',
+  'Bem-Estar',
+  'Educação',
+  'Serviços',
+  'Varejo'
+];
+
 export const DEFAULT_PREFS = {
   radiusMeters: 500,
   dndStartHour: 22,
   dndEndHour: 7,
   cooldownHours: 24,
-  maxDailyPushes: 6
+  maxDailyPushes: 6,
+  notifyCategories: [...ALL_NOTIFY_CATEGORIES]
 };
 
 export class InMemoryPushStore {
@@ -81,6 +91,12 @@ export class InMemoryPushStore {
         patch.maxDailyPushes !== undefined
           ? Math.max(1, Math.min(30, Math.round(patch.maxDailyPushes)))
           : current.maxDailyPushes,
+      notifyCategories:
+        Array.isArray(patch.notifyCategories)
+          ? patch.notifyCategories
+              .map((c) => String(c || '').trim())
+              .filter((c) => ALL_NOTIFY_CATEGORIES.includes(c))
+          : [...(current.notifyCategories || ALL_NOTIFY_CATEGORIES)],
       updatedAt: new Date().toISOString()
     };
     this.prefs.set(userId, updated);

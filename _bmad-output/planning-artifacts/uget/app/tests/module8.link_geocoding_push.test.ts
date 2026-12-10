@@ -229,6 +229,35 @@ async function runTests() {
     });
     catalogStore.setUserClubs(assoc.id, ['club-oab-ba']);
 
+    // Testa filtro de categorias de push ("Receber notificações de"): se só 'Saúde' estiver ativo,
+    // Cafeteria Farol (Gastronomia) NÃO dispara push!
+    const prefOnlyHealth = await fetch(`${baseUrl}/api/v1/push/preferences`, {
+      method: 'PUT',
+      headers: user.headers,
+      body: JSON.stringify({ notifyCategories: ['Saúde'] })
+    });
+    assert.equal(prefOnlyHealth.status, 200);
+    const pingBlockedByCatRes = await fetch(`${baseUrl}/api/v1/geofencing/ping`, {
+      method: 'POST',
+      headers: user.headers,
+      body: JSON.stringify({ lat: -13.003, lon: -38.46, currentHour: 12 })
+    });
+    const pingBlockedByCat = (await pingBlockedByCatRes.json()) as {
+      evaluation: { enqueuedJobs: Array<{ title: string }> };
+    };
+    assert.equal(
+      pingBlockedByCat.evaluation.enqueuedJobs.some((j) => j.title.includes('Cafeteria Farol')),
+      false,
+      'Push de Gastronomia deveria ser bloqueado quando apenas Saúde está selecionada'
+    );
+
+    // Reativa 'Gastronomia' e confirma o disparo normal do push!
+    await fetch(`${baseUrl}/api/v1/push/preferences`, {
+      method: 'PUT',
+      headers: user.headers,
+      body: JSON.stringify({ notifyCategories: ['Saúde', 'Gastronomia'] })
+    });
+
     // Ping a ~110m da loja Pituba da Cafeteria Farol (horário comercial 12h)
     const ping1Res = await fetch(`${baseUrl}/api/v1/geofencing/ping`, {
       method: 'POST',
