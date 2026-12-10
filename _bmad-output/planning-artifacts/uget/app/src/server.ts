@@ -53,11 +53,13 @@ import {
   getTenantDashboard,
   listTenantScopedBenefits,
   toggleTenantBenefitStatus,
+  triggerTenantClubLinksResync,
   updateActorOrganization,
   updateTenantBenefit,
   updateTenantClubPromoLinks,
   validatePassAtB2bCheckout
 } from './services/b2bPortalService.ts';
+import { startPeriodicLinkSync } from './services/linkSyncWorker.ts';
 import {
   adminCreateClub,
   adminCreatePartner,
@@ -225,7 +227,9 @@ export function createUgetServer(): http.Server {
           : pathname === '/b2b' || pathname === '/b2b/'
             ? 'portal_clubes_parceiros.html'
             : pathname === '/admin' || pathname === '/admin/'
-              ? 'portal_cadastro_admin.html'
+              ? fs.existsSync(path.join(PUBLIC_DIR, 'portal_cadastro_admin.html'))
+                ? 'portal_cadastro_admin.html'
+                : 'admin.html'
               : pathname.replace(/^\/+/, '');
       const candidate = path.normalize(path.join(PUBLIC_DIR, reqFile));
       if (candidate.startsWith(PUBLIC_DIR) && fs.existsSync(candidate)) {
@@ -261,6 +265,7 @@ export function createUgetServer(): http.Server {
       const q = parsedUrl.searchParams.get('q') || '';
       const clubIdsParam = parsedUrl.searchParams.get('clubIds');
       const hourParam = parsedUrl.searchParams.get('hour');
+      const includeOutOfRadius = parsedUrl.searchParams.get('all') === '1' || parsedUrl.searchParams.get('all') === 'true';
 
       const clubIds = clubIdsParam
         ? clubIdsParam.split(',').map((s) => s.trim()).filter(Boolean)
@@ -276,7 +281,8 @@ export function createUgetServer(): http.Server {
         category,
         query: q,
         userId: actorOpt?.sub || null,
-        currentHour: hourParam !== null ? Number(hourParam) : undefined
+        currentHour: hourParam !== null ? Number(hourParam) : undefined,
+        includeOutOfRadius
       });
       sendJson(res, 200, { count: items.length, radiusMeters: radius, items });
       return;
@@ -693,6 +699,8 @@ export function createUgetServer(): http.Server {
             validFromHour: body.validFromHour !== undefined ? Number(body.validFromHour) : undefined,
             validToHour: body.validToHour !== undefined ? Number(body.validToHour) : undefined,
             isVip: Boolean(body.isVip),
+            sourceLinkUrl: body.sourceLinkUrl ? String(body.sourceLinkUrl) : undefined,
+            sourceLinkAlias: body.sourceLinkAlias ? String(body.sourceLinkAlias) : undefined,
             beneficiaries: Array.isArray(body.beneficiaries) ? body.beneficiaries : undefined
           },
           { ip: clientIp, correlationId }
@@ -770,11 +778,23 @@ export function createUgetServer(): http.Server {
           actor,
           {
             clubId: body.clubId ? String(body.clubId) : undefined,
-            links: Array.isArray(body.links) ? body.links : []
+            links: Array.isArray(body.links) ? body.links : [],
+            forceResync: Boolean(body.forceResync)
           },
           { ip: clientIp, correlationId }
         );
         sendJson(res, 200, result);
+        return;
+      }
+
+      if (pathname === '/api/v1/b2b/club-links/resync' && method === 'POST') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const job = triggerTenantClubLinksResync(
+          actor,
+          body.clubId ? String(body.clubId) : undefined,
+          { ip: clientIp, correlationId }
+        );
+        sendJson(res, 202, { job });
         return;
       }
 
@@ -1007,6 +1027,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       acceptTerms: true
     }).catch(() => {})
   ]).finally(() => {
+    startPeriodicLinkSync(env.linkResyncIntervalMs);
     const server = createUgetServer();
     server.listen(env.port, () => {
       console.log(`\n🛡️  uGet Platform completa ativa em http://localhost:${env.port}`);

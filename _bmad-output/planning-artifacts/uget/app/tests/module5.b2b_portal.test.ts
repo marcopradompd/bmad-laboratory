@@ -348,7 +348,7 @@ async function runTests() {
       method: 'PUT',
       headers: oabSession.headers,
       body: JSON.stringify({
-        links: [{ url: 'https://oab-ba.exemplo.org/nossos-parceiros', alias: 'Nossos parceiros' }]
+        links: [{ url: 'https://parceirosdeaco.com.br/', alias: 'Parceiros de Aço' }]
       })
     });
     assert.equal(syncLinksRes.status, 200);
@@ -357,22 +357,23 @@ async function runTests() {
       extractedCount: number;
     };
     assert.equal(syncData.links.length, 1);
-    assert.equal(syncData.links[0].alias, 'Nossos parceiros');
-    assert.ok(syncData.extractedCount >= 1);
+    assert.equal(syncData.links[0].alias, 'Parceiros de Aço');
+    assert.ok(syncData.extractedCount >= 10, `Esperava extrair múltiplos parceiros, obteve ${syncData.extractedCount}`);
 
     const getLinksRes = await fetch(`${baseUrl}/api/v1/b2b/club-links`, {
       headers: { Authorization: `Bearer ${oabSession.token}` }
     });
     assert.equal(getLinksRes.status, 200);
     const getLinksData = (await getLinksRes.json()) as { links: Array<{ alias: string }> };
-    assert.equal(getLinksData.links[0].alias, 'Nossos parceiros');
+    assert.equal(getLinksData.links[0].alias, 'Parceiros de Aço');
 
     const b2bBenefitsAfterLink = (await (
       await fetch(`${baseUrl}/api/v1/b2b/benefits`, {
         headers: { Authorization: `Bearer ${oabSession.token}` }
       })
-    ).json()) as { benefits: Array<{ sourceLinkAlias?: string }> };
-    assert.ok(b2bBenefitsAfterLink.benefits.some((b) => b.sourceLinkAlias === 'Nossos parceiros'));
+    ).json()) as { benefits: Array<{ partnerName: string; sourceLinkAlias?: string }> };
+    const importedFromLink = b2bBenefitsAfterLink.benefits.filter((b) => b.sourceLinkAlias === 'Parceiros de Aço');
+    assert.ok(importedFromLink.length >= 10);
 
     const clearLinksRes = await fetch(`${baseUrl}/api/v1/b2b/club-links`, {
       method: 'PUT',
@@ -382,6 +383,14 @@ async function runTests() {
     assert.equal(clearLinksRes.status, 200);
     const afterClear = (await clearLinksRes.json()) as { links: unknown[] };
     assert.equal(afterClear.links.length, 0);
+
+    // Confirma que remover o link limpa os convênios importados dele
+    const b2bBenefitsAfterClear = (await (
+      await fetch(`${baseUrl}/api/v1/b2b/benefits`, {
+        headers: { Authorization: `Bearer ${oabSession.token}` }
+      })
+    ).json()) as { benefits: Array<{ sourceLinkAlias?: string }> };
+    assert.equal(b2bBenefitsAfterClear.benefits.some((b) => b.sourceLinkAlias === 'Parceiros de Aço'), false);
     console.log('✓ 5. Importação via Link B2B: anti-SSRF (400), isolamento multi-tenant (403) e extração com origem');
 
     // 6. Serving do Portal B2B (/b2b, /b2b.js) com ugetds e CSP estrito

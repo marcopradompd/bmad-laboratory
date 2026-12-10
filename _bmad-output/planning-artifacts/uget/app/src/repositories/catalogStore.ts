@@ -422,6 +422,20 @@ export class InMemoryCatalogStore {
     return Array.from(this.units.values()).filter((u) => u.partnerId === partnerId);
   }
 
+  replacePartnerUnits(partnerId: string, newUnits: PartnerUnitRecord[]): PartnerUnitRecord[] {
+    for (const [unitId, unit] of this.units.entries()) {
+      if (unit.partnerId === partnerId) this.units.delete(unitId);
+    }
+    const saved: PartnerUnitRecord[] = [];
+    for (const u of newUnits) {
+      const clone = { ...u, partnerId };
+      this.units.set(clone.id, clone);
+      saved.push({ ...clone });
+    }
+    this.persist();
+    return saved;
+  }
+
   listBenefits(includeInactive = false): BenefitRecord[] {
     return Array.from(this.benefits.values()).filter((b) => includeInactive || b.isActive);
   }

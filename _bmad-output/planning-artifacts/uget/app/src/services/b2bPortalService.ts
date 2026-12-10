@@ -13,7 +13,8 @@ import { decryptPii, encryptPii, hashPassword } from '../security/cryptoService.
 import { isValidEmail, sanitizeCpf, sanitizeText } from '../security/owaspGuard.ts';
 import { verifyAndValidatePassCode } from './passSurveyService.ts';
 import { recordAudit } from './auditService.ts';
-import { syncClubPromoLinks, type PromoLinkInput } from './linkImportService.ts';
+import { syncClubPromoLinks, validateSafeExternalUrl, type PromoLinkInput } from './linkImportService.ts';
+import { enqueueClubLinkResyncJob, getClubSyncJobStatus } from './linkSyncWorker.ts';
 import { ROLES, type AccessTokenPayload } from '../types/security.ts';
 import type {
   BenefitBeneficiaryInput,
@@ -188,6 +189,8 @@ export async function createTenantBenefit(
     validFromHour?: number;
     validToHour?: number;
     isVip?: boolean;
+    sourceLinkUrl?: string;
+    sourceLinkAlias?: string;
     beneficiaries?: BenefitBeneficiaryInput[];
   },
   ctx: { ip: string; correlationId: string }
@@ -229,6 +232,14 @@ export async function createTenantBenefit(
       ? await buildEncryptedBeneficiaries(benefitId, rawBeneficiaries, [])
       : [];
 
+  let safeSourceUrl: string | undefined;
+  let safeSourceAlias: string | undefined;
+  if (input.sourceLinkUrl && String(input.sourceLinkUrl).trim()) {
+    const parsed = validateSafeExternalUrl(String(input.sourceLinkUrl).trim());
+    safeSourceUrl = parsed.href;
+    safeSourceAlias = sanitizeText(input.sourceLinkAlias || parsed.hostname.replace(/^www\./, ''), 60);
+  }
+
   const created = catalogStore.createBenefit({
     id: benefitId,
     clubId,
@@ -240,7 +251,8 @@ export async function createTenantBenefit(
     validToHour: toH,
     validWindowLabel: `Todos os dias · ${pad(fromH)}h às ${pad(toH)}h`,
     isVip: Boolean(input.isVip),
-    isActive: true
+    isActive: true,
+    ...(safeSourceUrl ? { sourceLinkUrl: safeSourceUrl, sourceLinkAlias: safeSourceAlias } : {})
   });
 
   if (encryptedBeneficiaries.length > 0) {
@@ -536,22 +548,53 @@ export function getTenantClubPromoLinks(actor: AccessTokenPayload, requestedClub
     }
     const club = catalogStore.getClubById(actor.tenantId);
     if (!club) throw new Error('VALIDATION:Clube não encontrado.');
-    return { clubId: club.id, clubName: club.name, links: club.promoLinks || [] };
+    return {
+      clubId: club.id,
+      clubName: club.name,
+      links: club.promoLinks || [],
+      lastJob: getClubSyncJobStatus(club.id)
+    };
   }
 
   if (actor.role === ROLES.SUPER_ADMIN) {
     const targetId = requestedClubId || catalogStore.listClubs(true)[0]?.id;
     const club = targetId ? catalogStore.getClubById(targetId) : null;
     if (!club) throw new Error('VALIDATION:Clube não encontrado.');
-    return { clubId: club.id, clubName: club.name, links: club.promoLinks || [] };
+    return {
+      clubId: club.id,
+      clubName: club.name,
+      links: club.promoLinks || [],
+      lastJob: getClubSyncJobStatus(club.id)
+    };
   }
 
   throw new Error('FORBIDDEN:Apenas gestores de clube ou administradores podem gerenciar links de convênios.');
 }
 
+export function triggerTenantClubLinksResync(
+  actor: AccessTokenPayload,
+  requestedClubId: string | undefined,
+  ctx: { ip: string; correlationId: string }
+) {
+  let targetClubId: string | undefined;
+  if (actor.role === ROLES.CLUB_MANAGER) {
+    if (!actor.tenantId) throw new Error('FORBIDDEN:Conta sem clube vinculado.');
+    if (requestedClubId && requestedClubId !== actor.tenantId) {
+      throw new Error('FORBIDDEN:Você só pode reprocessar links do seu próprio clube.');
+    }
+    targetClubId = actor.tenantId;
+  } else if (actor.role === ROLES.SUPER_ADMIN) {
+    targetClubId = requestedClubId || catalogStore.listClubs(true)[0]?.id;
+  } else {
+    throw new Error('FORBIDDEN:Apenas gestores de clube ou administradores podem reprocessar links.');
+  }
+  if (!targetClubId) throw new Error('VALIDATION:Clube não identificado.');
+  return enqueueClubLinkResyncJob(actor, targetClubId, ctx);
+}
+
 export async function updateTenantClubPromoLinks(
   actor: AccessTokenPayload,
-  input: { clubId?: string; links: PromoLinkInput[] },
+  input: { clubId?: string; links: PromoLinkInput[]; forceResync?: boolean },
   ctx: { ip: string; correlationId: string }
 ) {
   let targetClubId: string | undefined;
@@ -568,11 +611,16 @@ export async function updateTenantClubPromoLinks(
   }
 
   if (!targetClubId) throw new Error('VALIDATION:Clube não identificado.');
-  const result = await syncClubPromoLinks(actor, targetClubId, input.links, ctx);
+  const result = await syncClubPromoLinks(actor, targetClubId, input.links, ctx, {
+    forceResync: Boolean(input.forceResync),
+    geocodePartners: true
+  });
   return {
     clubId: targetClubId,
     links: result.links,
     extractedCount: result.extractedBenefits.length,
+    updatedBenefitsCount: result.updatedBenefitsCount,
+    geocodedUnitsCount: result.geocodedUnitsCount,
     extractedBenefits: result.extractedBenefits
   };
 }

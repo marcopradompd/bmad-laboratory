@@ -599,6 +599,31 @@
       });
 
       function getLinks() {
+        // Se o usuário digitou um link e clicou direto em Salvar sem clicar em "Adicionar", absorve automaticamente
+        const pendingRawUrl = urlInput.value.trim();
+        if (pendingRawUrl) {
+          const normalized = normalizeUrl(pendingRawUrl);
+          if (normalized) {
+            const dup = links.some((l) => l.url.toLowerCase() === normalized.toLowerCase());
+            if (!dup) {
+              let fallbackAlias = 'Parceiros';
+              try {
+                fallbackAlias = new URL(normalized).hostname.replace(/^www\./, '');
+              } catch {
+                // ignore
+              }
+              const alias = aliasInput.value.trim() || fallbackAlias;
+              links.push({
+                id: `lnk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                url: normalized,
+                alias
+              });
+              urlInput.value = '';
+              aliasInput.value = '';
+              renderChips();
+            }
+          }
+        }
         return links.map((l) => ({ ...l }));
       }
 
@@ -625,6 +650,64 @@
 
       renderChips();
       return { getLinks, setLinks, reset, setOpen };
+    },
+
+    /* Extrator compartilhado para modo demonstração offline (inclui portais conhecidos como parceirosdeaco.com.br) */
+    extractDemoPartnersForLink(rawUrl, alias, clubName) {
+      let hostname = 'parceiro.com.br';
+      try {
+        hostname = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, '');
+      } catch {
+        // ignore
+      }
+      const safeAlias = String(alias || hostname).trim();
+      const safeClub = String(clubName || 'Clube').trim();
+
+      if (hostname === 'parceirosdeaco.com.br' || hostname.endsWith('.parceirosdeaco.com.br')) {
+        const parceirosDeAco = [
+          { partnerName: 'Cine Imperial', title: 'Ingressos e Sessões Especiais de Cinema', discountLabel: 'DESCONTO', rules: 'Parceiro oficial da página Parceiros de Aço. Apresente seu uGet Pass no atendimento.' },
+          { partnerName: 'Hotel e Creche Aumigos', title: 'Hospedagem e Creche Pet com Benefício', discountLabel: '15% OFF', rules: 'Condição especial para associados ativos na rede Parceiros de Aço.' },
+          { partnerName: 'Embaixador Móveis', title: 'Móveis e Decoração para sua Casa', discountLabel: '15% OFF', rules: 'Desconto exclusivo para sócios mediante apresentação do uGet Pass.' },
+          { partnerName: "Kaiaulu va'a", title: 'Canoa Havaiana e Experiências Náuticas', discountLabel: '15% OFF', rules: 'Condição exclusiva para sócios em aulas e passeios.' },
+          { partnerName: 'Colégio Evolua', title: 'Desconto em Mensalidades Escolares', discountLabel: '15% OFF', rules: 'Válido para associados e dependentes diretos.' },
+          { partnerName: 'Colégio Perfil', title: 'Condição Especial em Educação Básica', discountLabel: '15% OFF', rules: 'Benefício educacional exclusivo para associados ativos.' },
+          { partnerName: 'Villa Criar', title: 'Atividades Educativas e Espaço Infantil', discountLabel: '15% OFF', rules: 'Desconto para famílias associadas mediante uGet Pass.' },
+          { partnerName: 'Wizard', title: 'Cursos de Idiomas com Desconto Especial', discountLabel: '20% OFF', rules: 'Desconto exclusivo em matrículas e mensalidades de idiomas.' },
+          { partnerName: 'Bahia Evolua', title: 'Capacitação e Desenvolvimento Profissional', discountLabel: '15% OFF', rules: 'Condição diferenciada em cursos e treinamentos.' },
+          { partnerName: 'Netshoes', title: 'Artigos Esportivos, Tênis e Moda Fitness', discountLabel: '15% OFF', rules: 'Válido em produtos selecionados na loja parceira Parceiros de Aço.' },
+          { partnerName: 'Centauro', title: 'Desconto em Calçados, Roupas e Acessórios Esportivos', discountLabel: '12% OFF', rules: 'Condição exclusiva para sócios no catálogo selecionado.' },
+          { partnerName: 'Movida Aluguel de Carros', title: 'Locação de Veículos com Tarifa Especial', discountLabel: '10% OFF', rules: 'Desconto sobre diárias de locação em todo o Brasil.' },
+          { partnerName: 'Localiza', title: 'Aluguel de Carros com Desconto Exclusivo', discountLabel: '10% OFF', rules: 'Válido para reservas antecipadas mediante identificação do clube.' },
+          { partnerName: 'Cinemark', title: 'Ingressos e Combos de Cinema', discountLabel: '30% OFF', rules: 'Desconto em ingressos selecionados e combos na rede Cinemark.' },
+          { partnerName: 'Drogasil', title: 'Medicamentos Genéricos, Tarjados e Perfumaria', discountLabel: '25% OFF', rules: 'Até 25% OFF em genéricos nas lojas físicas e app.' },
+          { partnerName: 'Droga Raia', title: 'Desconto em Farmácia e Dermocosméticos', discountLabel: '25% OFF', rules: 'Válido para associados ativos apresentando CPF/uGet Pass no caixa.' },
+          { partnerName: 'Magalu', title: 'Eletrodomésticos, Eletrônicos e Casa', discountLabel: '10% OFF', rules: 'Desconto especial em itens vendidos e entregues pelo parceiro.' },
+          { partnerName: 'O Boticário', title: 'Perfumaria, Maquiagem e Cuidados Pessoais', discountLabel: '15% OFF', rules: 'Desconto exclusivo em linhas selecionadas no hotsite conveniado.' },
+          { partnerName: 'Petz', title: 'Rações, Acessórios e Banho & Tosa', discountLabel: '10% OFF', rules: 'Desconto válido em compras online e lojas participantes.' },
+          { partnerName: 'Decolar', title: 'Passagens, Hotéis e Pacotes de Viagem', discountLabel: '8% OFF', rules: 'Desconto em hospedagens e pacotes selecionados.' }
+        ];
+        return parceirosDeAco.map((item) => ({
+          ...item,
+          rules: `${item.rules} (Origem: ${safeAlias} · ${safeClub})`
+        }));
+      }
+
+      const brandLabel = hostname.split('.')[0] || 'Parceiro';
+      const capBrand = brandLabel.charAt(0).toUpperCase() + brandLabel.slice(1);
+      return [
+        {
+          partnerName: `${capBrand} · ${safeAlias}`,
+          title: `Convênio ${safeAlias} — Condição Especial ${safeClub}`,
+          discountLabel: '15% OFF',
+          rules: `Benefício extraído via link "${safeAlias}" (${hostname}). Apresente seu uGet Pass no atendimento.`
+        },
+        {
+          partnerName: `Rede Conveniada ${safeAlias}`,
+          title: `Vantagem Exclusiva ${safeAlias}`,
+          discountLabel: '20% OFF',
+          rules: `Desconto exclusivo para associados ${safeClub} extraído de "${safeAlias}".`
+        }
+      ];
     },
 
     initCopyTokens() {

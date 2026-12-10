@@ -284,6 +284,127 @@
     });
   }
 
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function inferPartnerCategory(text) {
+    const lower = String(text || '').toLowerCase();
+    if (/farm|drogaria|drogasil|droga raia|sa[úu]de|exame|lab|cl[íi]nica/.test(lower)) return 'Saúde';
+    if (/caf[ée]|restaurante|bistr[ôo]|gastronomia|padaria|almo[çc]o/.test(lower)) return 'Gastronomia';
+    if (/academia|fitness|cinema|cinemark|cine|botic[áa]rio|natura|cosm[ée]tic|bem-estar|kaiaulu/.test(lower)) return 'Bem-Estar';
+    if (/col[ée]gio|escola|wizard|livraria|curso|educa|evolua/.test(lower)) return 'Educação';
+    if (/movida|localiza|unidas|decolar|petz|cobasi|aumigos|auto|servi/.test(lower)) return 'Serviços';
+    return 'Varejo';
+  }
+
+  function loadAllOfflineClubBenefits() {
+    let sharedClubs = [];
+    let sharedPartners = [];
+    let sharedBenefits = [];
+    try {
+      const sc = JSON.parse(localStorage.getItem('uget_shared_clubs_v1') || 'null');
+      if (Array.isArray(sc)) sharedClubs = sc;
+      const sp = JSON.parse(localStorage.getItem('uget_shared_partners_v1') || 'null');
+      if (Array.isArray(sp)) sharedPartners = sp;
+      const sb = JSON.parse(localStorage.getItem('uget_shared_benefits_v1') || 'null');
+      if (Array.isArray(sb)) sharedBenefits = sb;
+    } catch {
+      // ignore storage errors
+    }
+
+    // Garante que links salvos nos clubes (Admin/B2B) tenham seus parceiros extraídos no modo offline
+    let storageUpdated = false;
+    sharedClubs.forEach((club) => {
+      if (!club || !Array.isArray(club.promoLinks) || club.promoLinks.length === 0) return;
+      club.promoLinks.forEach((lnk) => {
+        if (!lnk || !lnk.url) return;
+        const alreadyImported = sharedBenefits.some(
+          (b) =>
+            b.clubId === club.id &&
+            (b.sourceLinkId === lnk.id || (b.sourceLinkUrl && b.sourceLinkUrl.toLowerCase() === String(lnk.url).toLowerCase()))
+        );
+        if (alreadyImported) return;
+        if (window.UgetDS && typeof window.UgetDS.extractDemoPartnersForLink === 'function') {
+          const drafts = window.UgetDS.extractDemoPartnersForLink(lnk.url, lnk.alias, club.name);
+          const created = drafts.map((d, idx) => ({
+            id: `ben-lnk-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+            clubId: club.id,
+            clubName: club.name,
+            partnerId: `ptr-lnk-${d.partnerName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24)}`,
+            partnerName: d.partnerName,
+            title: d.title,
+            discountLabel: d.discountLabel,
+            rules: d.rules,
+            isActive: true,
+            sourceLinkId: lnk.id,
+            sourceLinkAlias: lnk.alias,
+            sourceLinkUrl: lnk.url
+          }));
+          sharedBenefits.unshift(...created);
+          storageUpdated = true;
+        }
+      });
+    });
+    if (storageUpdated) {
+      try {
+        localStorage.setItem('uget_shared_benefits_v1', JSON.stringify(sharedBenefits));
+      } catch {
+        // ignore
+      }
+    }
+
+    const partnerById = new Map(sharedPartners.map((p) => [p.id, p]));
+    const clubById = new Map(state.clubs.map((c) => [c.id, c]));
+    sharedClubs.forEach((c) => clubById.set(c.id, c));
+
+    const mergedById = new Map();
+    FALLBACK_BENEFITS.forEach((b) => mergedById.set(b.id, b));
+
+    sharedBenefits
+      .filter((b) => b && b.isActive !== false)
+      .forEach((b) => {
+        const clubObj = clubById.get(b.clubId) || { id: b.clubId, name: b.clubName || 'Clube uGet' };
+        const ptrObj = partnerById.get(b.partnerId);
+        const primaryUnit = ptrObj && Array.isArray(ptrObj.units) && ptrObj.units[0] ? ptrObj.units[0] : null;
+        const unit = {
+          address: primaryUnit?.address || (b.sourceLinkUrl ? `Parceria via ${b.sourceLinkAlias || 'link'}` : 'Salvador, BA'),
+          neighborhood: primaryUnit?.neighborhood || 'Salvador',
+          city: primaryUnit?.city || 'Salvador',
+          state: primaryUnit?.state || 'BA',
+          lat: Number.isFinite(Number(primaryUnit?.lat)) ? Number(primaryUnit.lat) : -13.0085,
+          lon: Number.isFinite(Number(primaryUnit?.lon)) ? Number(primaryUnit.lon) : -38.5312
+        };
+
+        mergedById.set(b.id, {
+          id: b.id,
+          title: b.title || 'Benefício exclusivo para conveniados',
+          discountLabel: b.discountLabel || 'DESCONTO',
+          rules: b.rules || 'Apresente o uGet Pass no atendimento.',
+          validWindowLabel: b.validWindowLabel || 'Todos os dias · 08h às 22h',
+          isValidNow: true,
+          isVip: Boolean(b.isVip),
+          club: { id: clubObj.id, name: clubObj.name },
+          partner: {
+            name: ptrObj?.name || b.partnerName || 'Parceiro Conveniado',
+            category: ptrObj?.category || inferPartnerCategory(`${b.partnerName || ''} ${b.title || ''}`),
+            phone: ptrObj?.phone || '+557133330000',
+            website: ptrObj?.website || b.sourceLinkUrl || 'https://uget.app',
+            rating: ptrObj?.rating || 4.9
+          },
+          unit,
+          sourceLinkAlias: b.sourceLinkAlias,
+          sourceLinkUrl: b.sourceLinkUrl
+        });
+      });
+
+    return Array.from(mergedById.values());
+  }
+
   async function fetchNearbyBenefits() {
     if (state.selectedClubIds.size === 0) {
       state.items = [];
@@ -296,7 +417,8 @@
       lat: String(state.lat),
       lon: String(state.lon),
       radius: String(state.radius),
-      clubIds: Array.from(state.selectedClubIds).join(',')
+      clubIds: Array.from(state.selectedClubIds).join(','),
+      all: '1'
     });
     if (state.category && state.category !== 'Todos') params.set('category', state.category);
     if (state.query) params.set('q', state.query);
@@ -308,7 +430,8 @@
       state.items = data.items || [];
     } catch {
       const q = state.query.toLowerCase();
-      state.items = FALLBACK_BENEFITS
+      const allBenefits = loadAllOfflineClubBenefits();
+      state.items = allBenefits
         .map((b) => {
           const dist = calcHaversine(state.lat, state.lon, b.unit.lat, b.unit.lon);
           return {
@@ -319,9 +442,8 @@
           };
         })
         .filter((b) => state.selectedClubIds.has(b.club.id))
-        .filter((b) => b.distanceMeters <= state.radius)
         .filter((b) => state.category === 'Todos' || b.partner.category === state.category)
-        .filter((b) => !q || b.partner.name.toLowerCase().includes(q) || b.title.toLowerCase().includes(q))
+        .filter((b) => !q || b.partner.name.toLowerCase().includes(q) || b.title.toLowerCase().includes(q) || (b.sourceLinkAlias && b.sourceLinkAlias.toLowerCase().includes(q)))
         .sort((a, b) => a.distanceMeters - b.distanceMeters);
     }
     renderBenefits();
@@ -351,13 +473,13 @@
 
   function renderBenefits() {
     if (!els.benefitsGrid) return;
-    els.nearbySummaryBadge.textContent = `${state.items.length} benefício(s) no raio de ${formatRadiusLabel(state.radius)}`;
+    els.nearbySummaryBadge.textContent = `${state.items.length} parceria(s) vinculada(s) aos clubes selecionados`;
 
     if (state.items.length === 0) {
       els.benefitsGrid.innerHTML = `
         <div class="uget-card" style="grid-column:1 / -1; text-align:center; padding:42px 24px;">
-          <h3 class="uget-h4" style="margin-bottom:8px;">Nenhum benefício encontrado neste filtro</h3>
-          <p class="uget-text">Ative mais clubes acima ou amplie o raio de alcance para descobrir convênios próximos.</p>
+          <h3 class="uget-h4" style="margin-bottom:8px;">Nenhuma parceria encontrada neste filtro</h3>
+          <p class="uget-text">Selecione um ou mais clubes acima ou limpe a busca para visualizar todas as parcerias disponíveis.</p>
         </div>
       `;
       return;
@@ -370,23 +492,30 @@
         ? 'uget-card uget-card-navy uget-flashlight is-dark'
         : 'uget-card uget-flashlight';
       card.style.cursor = 'pointer';
+      const originBadge = item.sourceLinkAlias
+        ? `<div style="margin-bottom:10px;"><span class="uget-link-origin-badge" title="${escapeHtml(item.sourceLinkUrl || '')}"><span data-uget-icon="link" data-size="11"></span><span>${escapeHtml(item.sourceLinkAlias)}</span></span></div>`
+        : '';
       card.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:16px;">
-          <span class="uget-badge ${item.isVip ? '' : 'uget-badge-purple'}" style="${item.isVip ? 'background:rgba(255,255,255,0.14); color:#fff;' : ''}">${item.club.name}</span>
-          <span class="uget-badge uget-badge-berry uget-mono">${item.discountLabel}</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:14px;">
+          <span class="uget-badge ${item.isVip ? '' : 'uget-badge-purple'}" style="${item.isVip ? 'background:rgba(255,255,255,0.14); color:#fff;' : ''}">${escapeHtml(item.club.name)}</span>
+          <span class="uget-badge uget-badge-berry uget-mono">${escapeHtml(item.discountLabel)}</span>
         </div>
-        <h3 class="uget-h4" style="${item.isVip ? 'color:#fff;' : ''} margin-bottom:6px;">${item.partner.name}</h3>
-        <p class="uget-text" style="${item.isVip ? 'color:#CBD5E1;' : ''} font-size:0.85rem; margin-bottom:18px;">${item.title}</p>
+        <h3 class="uget-h4" style="${item.isVip ? 'color:#fff;' : ''} margin-bottom:6px;">${escapeHtml(item.partner.name)}</h3>
+        <p class="uget-text" style="${item.isVip ? 'color:#CBD5E1;' : ''} font-size:0.85rem; margin-bottom:12px;">${escapeHtml(item.title)}</p>
+        ${originBadge}
         <div style="display:flex; justify-content:space-between; align-items:center; padding-top:12px; border-top:1px solid ${item.isVip ? 'rgba(255,255,255,0.12)' : 'var(--uget-border-subtle)'};">
-          <span class="uget-mono" style="font-size:0.75rem; color:${item.isVip ? '#D8B4FE' : 'var(--uget-purple)'};">${item.distanceLabel} · ${item.unit.neighborhood}</span>
-          <span class="uget-badge ${item.isValidNow ? 'uget-badge-success' : ''}" style="font-size:0.68rem;">${item.isValidNow ? 'Ativo agora' : item.validWindowLabel}</span>
+          <span class="uget-mono" style="font-size:0.75rem; color:${item.isVip ? '#D8B4FE' : 'var(--uget-purple)'};">${escapeHtml(item.distanceLabel)} · ${escapeHtml(item.unit.neighborhood)}</span>
+          <span class="uget-badge ${item.isValidNow ? 'uget-badge-success' : ''}" style="font-size:0.68rem;">${item.isValidNow ? 'Ativo agora' : escapeHtml(item.validWindowLabel)}</span>
         </div>
       `;
       card.addEventListener('click', () => openBenefitDetail(item.id));
       els.benefitsGrid.appendChild(card);
     });
 
-    if (window.UgetDS) window.UgetDS.initFlashlight();
+    if (window.UgetDS) {
+      window.UgetDS.renderIcons(els.benefitsGrid);
+      window.UgetDS.initFlashlight();
+    }
   }
 
   async function openBenefitDetail(benefitId) {
@@ -644,7 +773,7 @@
     });
 
     if (els.simulatePushBtn) {
-      els.simulatePushBtn.addEventListener('click', () => {
+      els.simulatePushBtn.addEventListener('click', async () => {
         if (!state.consents.gps || !state.consents.push) {
           if (window.UgetDS) {
             window.UgetDS.geoNotify({
@@ -656,6 +785,50 @@
           }
           return;
         }
+
+        // Em modo online autenticado, aciona o motor real de Geofencing + Push HA (incluindo parceiros importados via link)
+        if (!state.userSession.offlineMode && state.userSession.accessToken) {
+          try {
+            await ensureCsrf();
+            const res = await fetch('/api/v1/geofencing/ping', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${state.userSession.accessToken}`,
+                'X-CSRF-Token': state.csrfToken
+              },
+              body: JSON.stringify({ lat: state.lat, lon: state.lon })
+            });
+            if (res.ok) {
+              const ping = await res.json();
+              const evaluation = ping.evaluation || ping;
+              if (evaluation.enqueuedJobs && evaluation.enqueuedJobs.length > 0) {
+                const job = evaluation.enqueuedJobs[0];
+                if (window.UgetDS) {
+                  window.UgetDS.geoNotify({
+                    title: job.title,
+                    message: job.body,
+                    badge: `Push ao vivo · ${job.distanceLabel}`,
+                    discount: job.discountLabel
+                  });
+                }
+                openBenefitDetail(job.benefitId);
+                return;
+              }
+              if (evaluation.skippedCooldownIds && evaluation.skippedCooldownIds.length > 0) {
+                notifyToast(
+                  'Alerta recente já enviado',
+                  'Para evitar repetição, cada loja aguarda o intervalo configurado antes de avisar novamente.',
+                  'warning'
+                );
+                return;
+              }
+            }
+          } catch {
+            // fallback local abaixo
+          }
+        }
+
         const nearest = state.items[0];
         if (!nearest) {
           if (window.UgetDS) {

@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>xpsystem v1.0 — Xpress Mobility Design System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./xpsystem.css" />
+  <style>
+    .xp-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+    .xp-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .xp-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .xp-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .xp-hero-grid { display: grid; grid-template-columns: 1.45fr 0.55fr; border-bottom: 1px solid var(--xp-border-subtle); }
+    .xp-stat-cell {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-left: 1px solid var(--xp-border-subtle);
+      transition: background-color 0.25s ease;
+    }
+    .xp-stat-cell:hover { background: var(--xp-bg-elevated); }
+    .xp-swatch {
+      border-radius: var(--xp-radius-md);
+      border: 1px solid var(--xp-border);
+      overflow: hidden;
+      background: var(--xp-bg-surface);
+      transition: transform 0.2s var(--xp-ease-out), border-color 0.2s ease;
+    }
+    .xp-swatch:hover { transform: translateY(-3px); border-color: var(--xp-orange-500); }
+    .xp-swatch-color { height: 76px; width: 100%; }
+    .xp-swatch-meta { padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+    .xp-space-row {
+      display: grid;
+      grid-template-columns: 120px 64px 1fr;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--xp-border-subtle);
+    }
+    .xp-space-bar {
+      height: 12px;
+      border-radius: 999px;
+      background: var(--xp-gradient-brand);
+      box-shadow: 0 0 14px rgba(255, 77, 0, 0.35);
+    }
+    .xp-icon-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 18px 10px;
+      border-radius: var(--xp-radius-md);
+      border: 1px solid var(--xp-border);
+      background: var(--xp-bg-surface);
+      transition: all 0.2s var(--xp-ease-out);
+    }
+    .xp-icon-tile:hover {
+      border-color: var(--xp-orange-500);
+      background: var(--xp-orange-soft);
+      transform: translateY(-2px);
+      color: var(--xp-orange-400);
+    }
+    .xp-driver-card {
+      padding: 24px;
+      border-radius: var(--xp-radius-xl);
+      background: var(--xp-bg-surface);
+      border: 1px solid var(--xp-border);
+      color: var(--xp-ink-primary);
+      box-shadow: var(--xp-shadow-md);
+      transition: transform 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .xp-driver-card::after {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      right: -70px;
+      top: -80px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 77, 0, 0.14), transparent 70%);
+      pointer-events: none;
+    }
+    .xp-typo-row {
+      display: grid;
+      grid-template-columns: 160px 1fr 130px;
+      align-items: baseline;
+      gap: 18px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--xp-border-subtle);
+    }
+    @media (max-width: 960px) {
+      .xp-hero-grid, .xp-grid-2, .xp-grid-3, .xp-grid-4, .xp-grid-5 { grid-template-columns: 1fr; }
+      .xp-stat-cell { border-left: 0; border-top: 1px solid var(--xp-border-subtle); }
+      .xp-nav-links { display: none; }
+      .xp-typo-row { grid-template-columns: 1fr; gap: 6px; }
+    }
+  </style>
+</head>
+<body class="xp-body">
+
+  <!-- HEADER STICKY -->
+  <header class="xp-header">
+    <div class="xp-nav-inner">
+      <a href="#top" style="display:inline-flex; align-items:center; gap:12px; text-decoration:none; color:var(--xp-ink-primary);">
+        <!-- Marca Xpress Redesenhada (Compact Header Lockup) -->
+        <svg width="132" height="32" viewBox="0 0 220 52" fill="none" aria-label="Xpress">
+          <defs>
+            <linearGradient id="xpGradHdr" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FF4D00"/>
+              <stop offset="100%" stop-color="#FF7A33"/>
+            </linearGradient>
+          </defs>
+          <!-- Kinetic X -->
+          <path d="M6 10H18.5L27 23.2L37.5 10H48.5L32.8 29L46 46H33.2L25 32.5L14.2 46H3.2L19.4 26.8L6 10Z" fill="url(#xpGradHdr)"/>
+          <!-- Speed slash -->
+          <path d="M12 6H44L41 9H10L12 6Z" fill="#FF4D00" opacity="0.55"/>
+          <!-- Wordmark "press" -->
+          <text x="51" y="38" fill="currentColor" font-family="Space Grotesk, sans-serif" font-weight="700" font-style="italic" font-size="31" letter-spacing="-1.4">press</text>
+          <!-- Aerodynamic Fastback Roofline + Wheels -->
+          <path d="M138 15H168C176 15 182 18.5 188 23.5L204 26.5C210 27.6 214 31 214 36V39H203" stroke="#FF4D00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M148 39H178" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+          <circle cx="190" cy="39" r="5.5" stroke="#FF4D00" stroke-width="2.4" fill="none"/>
+          <circle cx="190" cy="39" r="1.6" fill="#FF4D00"/>
+          <circle cx="140" cy="39" r="4.5" stroke="currentColor" stroke-width="2.2" fill="none" opacity="0.65"/>
+        </svg>
+        <span class="xp-badge xp-badge-brand">xpsystem v1.0</span>
+      </a>
+
+      <nav class="xp-nav-links" aria-label="Seções do xpsystem">
+        <a class="xp-nav-link" href="#brand">Marca</a>
+        <a class="xp-nav-link" href="#colors">Cores</a>
+        <a class="xp-nav-link" href="#typography">Tipo &amp; Espaço</a>
+        <a class="xp-nav-link" href="#buttons">Botões</a>
+        <a class="xp-nav-link" href="#inputs">Inputs</a>
+        <a class="xp-nav-link" href="#alerts">Alertas</a>
+        <a class="xp-nav-link" href="#mobility">Mobilidade</a>
+        <a class="xp-nav-link" href="#motion">Motion</a>
+        <a class="xp-nav-link" href="#icons">Ícones</a>
+      </nav>
+
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button id="themeToggleBtn" type="button" class="xp-btn xp-btn-soft xp-btn-sm" aria-label="Alternar modo claro ou escuro">
+          <span data-xp-icon="moon" data-size="15"></span>
+          <span>Modo Escuro</span>
+        </button>
+        <button type="button" class="xp-btn xp-btn-brand xp-btn-sm" onclick="XpSystem.toast({ variant: 'ride', title: 'Xpress Black a caminho', message: 'Carlos Eduardo (Honda Civic Prata · QXP-4E82) chega em 2 min.', meta: '2 MIN' })">
+          <span data-xp-icon="bolt" data-size="14"></span>
+          <span>Testar Toast</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="xp-shell">
+
+    <!-- HERO — ARCHITECT SPLIT + ASIMOVI AURORA + GEMINI CLIP REVEAL -->
+    <section id="top" class="xp-aurora xp-hero-grid">
+      <div style="padding:72px 40px 64px; display:flex; flex-direction:column; justify-content:space-between; gap:36px;">
+        <div>
+          <span class="xp-badge xp-badge-brand" style="margin-bottom:20px;">
+            <span class="xp-live-dot"></span>
+            <span>XPRESS MOBILITY DESIGN SYSTEM · V1.0</span>
+          </span>
+
+          <h1 class="xp-display" style="margin-bottom:20px;">
+            <span class="xp-text-mask is-visible"><span class="xp-text-mask-inner">Velocidade,</span></span><br/>
+            <span class="xp-text-mask is-visible xp-delay-100"><span class="xp-text-mask-inner">Precisão &amp; <span class="xp-gradient-text">Movimento.</span></span></span>
+          </h1>
+
+          <p class="xp-lead" style="max-width:600px;">
+            O <strong>xpsystem</strong> une o rigor geométrico do <em>Digital Architect</em>, as superfícies Obsidian com brilho <em>Aurora</em> e a física tátil <em>Gemini</em> — criado sob medida para o app de transporte urbano <strong>Xpress</strong>.
+          </p>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px;">
+          <button type="button" class="xp-btn-beam" onclick="document.getElementById('mobility').scrollIntoView({behavior:'smooth'})">
+            <span class="xp-btn-beam-orbit"></span>
+            <span class="xp-btn-beam-inner">
+              <span data-xp-icon="car-sport" data-size="18"></span>
+              <span>Explorar Componentes Xpress</span>
+            </span>
+          </button>
+          <a href="#brand" class="xp-btn xp-btn-outline">
+            <span>Ver Nova Marca</span>
+            <span data-xp-icon="chevron-right" data-size="16"></span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Coluna Arquitetônica de Métricas -->
+      <div style="display:grid; grid-template-rows:repeat(3, 1fr);">
+        <div class="xp-stat-cell">
+          <span class="xp-eyebrow">Cor Assinatura</span>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-top:10px;">
+            <div>
+              <div class="xp-h2 xp-mono">#FF4D00</div>
+              <span class="xp-text" style="font-size:0.78rem;">Xpress Volt Orange</span>
+            </div>
+            <div style="width:40px; height:40px; border-radius:12px; background:var(--xp-gradient-brand); box-shadow:var(--xp-shadow-orange);"></div>
+          </div>
+        </div>
+        <div class="xp-stat-cell">
+          <span class="xp-eyebrow">Iconografia</span>
+          <div style="margin-top:10px;">
+            <div class="xp-h2 xp-mono">28</div>
+            <span class="xp-text" style="font-size:0.78rem;">Ícones vetoriais de mobilidade</span>
+          </div>
+        </div>
+        <div class="xp-stat-cell">
+          <span class="xp-eyebrow">Dual Theme</span>
+          <div style="margin-top:10px;">
+            <div class="xp-h2 xp-mono">02</div>
+            <span class="xp-text" style="font-size:0.78rem;">Obsidian Night &amp; Swiss Daylight</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 / MARCA REDESENHADA -->
+    <section id="brand" class="xp-section">
+      <div class="xp-container">
+        <span class="xp-eyebrow">01 / Identidade Visual Redesenhada</span>
+        <h2 class="xp-h2" style="margin:8px 0 12px;">A Nova Marca Xpress</h2>
+        <p class="xp-text" style="max-width:720px; margin-bottom:28px;">
+          Evoluímos a marca original mantendo o DNA dinâmico do <strong>X inclinado</strong> e da <strong>silhueta automotiva integrada</strong>, agora com geometria afiada, proporção de alta precisão e o novo <strong>Volt Orange (#FF4D00)</strong> — mais contemporâneo, vibrante e legível em telas OLED e luz solar.
+        </p>
+
+        <div class="xp-grid-2" style="margin-bottom:22px;">
+          <!-- Versão Light Principal (Branco + Obsidian + Volt Orange) -->
+          <div class="xp-card xp-flashlight" style="background:#FFFFFF; color:#09090B; border-color:#E2E2E7; padding:40px 32px; display:flex; flex-direction:column; justify-content:space-between; min-height:230px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="xp-mono" style="font-size:0.7rem; color:#71717A;">PRIMARY LOCKUP · SWISS WHITE</span>
+              <span class="xp-badge xp-badge-brand">Principal</span>
+            </div>
+            <div style="margin:26px 0;">
+              <svg width="100%" height="78" viewBox="0 0 340 82" fill="none" role="img" aria-label="Xpress Mobility Light Logo">
+                <defs>
+                  <linearGradient id="xpBrandLight" x1="0" y1="8" x2="72" y2="72" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FF4D00"/>
+                    <stop offset="100%" stop-color="#D93D00"/>
+                  </linearGradient>
+                </defs>
+                <path d="M16 10H64L59 15H12L16 10Z" fill="#FF4D00" opacity="0.5"/>
+                <path d="M10 18H29L42 38L58 18H75L51 47L71 74H51.5L39 53L22.5 74H5.5L30.5 44L10 18Z" fill="url(#xpBrandLight)"/>
+                <text x="79" y="61" fill="#09090B" font-family="Space Grotesk, sans-serif" font-weight="700" font-style="italic" font-size="48" letter-spacing="-2">press</text>
+                <path d="M214 24H260C273 24 283 29.5 292 37.5L316 42C325 43.8 331 49 331 57V62H314" stroke="#FF4D00" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M230 62H275" stroke="#09090B" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+                <circle cx="294" cy="62" r="8.5" stroke="#FF4D00" stroke-width="3.4" fill="#FFFFFF"/>
+                <circle cx="294" cy="62" r="2.6" fill="#FF4D00"/>
+                <circle cx="217" cy="62" r="7" stroke="#09090B" stroke-width="3" fill="#FFFFFF" opacity="0.72"/>
+                <circle cx="217" cy="62" r="2" fill="#09090B" opacity="0.72"/>
+                <text x="82" y="77" fill="#D93D00" font-family="JetBrains Mono, monospace" font-weight="600" font-size="9.5" letter-spacing="4.2">MOBILITY</text>
+              </svg>
+            </div>
+            <span class="xp-mono" style="font-size:0.72rem; color:#71717A;">Fundo #FFFFFF · Texto #09090B · Volt #FF4D00</span>
+          </div>
+
+          <!-- Versão Dark Opcional -->
+          <div class="xp-card xp-card-obsidian xp-flashlight" style="padding:40px 32px; display:flex; flex-direction:column; justify-content:space-between; min-height:230px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="xp-mono" style="font-size:0.7rem; color:#A1A1AA;">DARK LOCKUP · OBSIDIAN CONTRAST</span>
+              <span class="xp-badge" style="background:rgba(255,255,255,0.1); color:#FFFFFF; border-color:rgba(255,255,255,0.18);">Versão Escura</span>
+            </div>
+            <div style="margin:26px 0;">
+              <svg width="100%" height="78" viewBox="0 0 340 82" fill="none" role="img" aria-label="Xpress Mobility Dark Logo">
+                <defs>
+                  <linearGradient id="xpBrandDark" x1="0" y1="8" x2="72" y2="72" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FF4D00"/>
+                    <stop offset="100%" stop-color="#FF7A33"/>
+                  </linearGradient>
+                </defs>
+                <path d="M16 10H64L59 15H12L16 10Z" fill="#FF4D00" opacity="0.65"/>
+                <path d="M10 18H29L42 38L58 18H75L51 47L71 74H51.5L39 53L22.5 74H5.5L30.5 44L10 18Z" fill="url(#xpBrandDark)"/>
+                <text x="79" y="61" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-weight="700" font-style="italic" font-size="48" letter-spacing="-2">press</text>
+                <path d="M214 24H260C273 24 283 29.5 292 37.5L316 42C325 43.8 331 49 331 57V62H314" stroke="url(#xpBrandDark)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M230 62H275" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+                <circle cx="294" cy="62" r="8.5" stroke="#FF4D00" stroke-width="3.4" fill="#09090B"/>
+                <circle cx="294" cy="62" r="2.6" fill="#FF4D00"/>
+                <circle cx="217" cy="62" r="7" stroke="#FFFFFF" stroke-width="3" fill="#09090B" opacity="0.72"/>
+                <circle cx="217" cy="62" r="2" fill="#FFFFFF" opacity="0.72"/>
+                <text x="82" y="77" fill="#FF6B2C" font-family="JetBrains Mono, monospace" font-weight="600" font-size="9.5" letter-spacing="4.2">MOBILITY</text>
+              </svg>
+            </div>
+            <span class="xp-mono" style="font-size:0.72rem; color:#71717A;">Fundo #09090B · Texto #FFFFFF · Volt #FF4D00</span>
+          </div>
+        </div>
+
+        <!-- App Icons & Monograma -->
+        <div class="xp-card" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:24px;">
+          <div>
+            <span class="xp-eyebrow">Ícone do App &amp; Monograma</span>
+            <h3 class="xp-h3" style="margin:6px 0 6px;">Símbolo Cinético Xpress</h3>
+            <p class="xp-text" style="max-width:500px;">Projetado para reconhecimento instantâneo em iOS, Android, pins de mapa e telas de carregamento.</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:16px;">
+            <!-- App Icon Obsidian -->
+            <div style="width:76px; height:76px; border-radius:20px; background:linear-gradient(145deg,#0B0B0E,#1B1B22); border:1px solid rgba(255,77,0,0.42); display:flex; align-items:center; justify-content:center; box-shadow:0 14px 30px rgba(0,0,0,0.45);">
+              <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
+                <path d="M12 10H52L48 15H8L12 10Z" fill="#FF4D00" opacity="0.6"/>
+                <path d="M10 18H25L35 33L47 18H60L42 40L57 58H42L32 43L19 58H6L25 36L10 18Z" fill="#FF4D00"/>
+              </svg>
+            </div>
+            <!-- App Icon Volt Orange -->
+            <div style="width:76px; height:76px; border-radius:20px; background:var(--xp-gradient-brand); display:flex; align-items:center; justify-content:center; box-shadow:var(--xp-shadow-orange);">
+              <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
+                <path d="M12 10H52L48 15H8L12 10Z" fill="#FFFFFF" opacity="0.55"/>
+                <path d="M10 18H25L35 33L47 18H60L42 40L57 58H42L32 43L19 58H6L25 36L10 18Z" fill="#FFFFFF"/>
+              </svg>
+            </div>
+            <!-- App Icon Minimal White -->
+            <div style="width:76px; height:76px; border-radius:20px; background:#FFFFFF; border:1px solid #E2E2E7; display:flex; align-items:center; justify-content:center;">
+              <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
+                <path d="M12 10H52L48 15H8L12 10Z" fill="#FF4D00"/>
+                <path d="M10 18H25L35 33L47 18H60L42 40L57 58H42L32 43L19 58H6L25 36L10 18Z" fill="#09090B"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 / ESCALA DE CORES -->
+    <section id="colors" class="xp-section">
+      <div class="xp-container">
+        <span class="xp-eyebrow">02 / Color System</span>
+        <h2 class="xp-h2" style="margin:8px 0 10px;">Preto, Cinzas, Volt Orange &amp; Branco</h2>
+        <p class="xp-text" style="margin-bottom:28px;">Clique em qualquer amostra para copiar o token CSS diretamente.</p>
+
+        <h4 class="xp-h4" style="margin-bottom:12px;">Xpress Volt Orange (Marca)</h4>
+        <div class="xp-grid-5" style="margin-bottom:28px;">
+          <div class="xp-swatch" data-xp-copy="--xp-orange-600: #D93D00">
+            <div class="xp-swatch-color" style="background:#D93D00;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.82rem;">Ember 600</strong><span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">#D93D00</span></div>
+          </div>
+          <div class="xp-swatch" data-xp-copy="--xp-orange-500: #FF4D00">
+            <div class="xp-swatch-color" style="background:#FF4D00;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.82rem;">Volt 500 ★</strong><span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">#FF4D00</span></div>
+          </div>
+          <div class="xp-swatch" data-xp-copy="--xp-orange-400: #FF6B2C">
+            <div class="xp-swatch-color" style="background:#FF6B2C;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.82rem;">Pulse 400</strong><span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">#FF6B2C</span></div>
+          </div>
+          <div class="xp-swatch" data-xp-copy="--xp-orange-300: #FF9466">
+            <div class="xp-swatch-color" style="background:#FF9466;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.82rem;">Spark 300</strong><span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">#FF9466</span></div>
+          </div>
+          <div class="xp-swatch" data-xp-copy="--xp-orange-50: #FFF2EC">
+            <div class="xp-swatch-color" style="background:#FFF2EC;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.82rem;">Tint 50</strong><span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">#FFF2EC</span></div>
+          </div>
+        </div>
+
+        <h4 class="xp-h4" style="margin-bottom:12px;">Escala Arquitetônica (Preto, Cinzas &amp; Branco)</h4>
+        <div class="xp-grid-5" style="margin-bottom:28px;">
+          <div class="xp-swatch" data-xp-copy="--xp-black: #050505">
+            <div class="xp-swatch-color" style="background:#050505;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.82rem;">Obsidian Black</strong><span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">#050505</span></div>
+          </div>
+          <div class="xp-swatch" data-xp-copy="--xp-gray-900: #141418">
+            <div class="xp-swatch-color" style="background:#141418;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.82rem;">Graphite 900</strong><span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">#141418</span></div>
+          </div>
+          <div class="xp-swatch" data-xp-copy="--xp-gray-700: #2E2E36">
+            <div class="xp-swatch-color" style="background:#2E2E36;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.82rem;">Asphalt 700</strong><span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">#2E2E36</span></div>
+          </div>
+          <div class="xp-swatch" data-xp-copy="--xp-gray-500: #71717A">
+            <div class="xp-swatch-color" style="background:#71717A;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.82rem;">Steel 500</strong><span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">#71717A</span></div>
+          </div>
+          <div class="xp-swatch" data-xp-copy="--xp-white: #FFFFFF">
+            <div class="xp-swatch-color" style="background:#FFFFFF; border-bottom:1px solid var(--xp-border-subtle);"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.82rem;">Pure White</strong><span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">#FFFFFF</span></div>
+          </div>
+        </div>
+
+        <h4 class="xp-h4" style="margin-bottom:12px;">Semântica de Status</h4>
+        <div class="xp-grid-4">
+          <div class="xp-swatch" data-xp-copy="--xp-success: #10B981">
+            <div class="xp-swatch-color" style="background:#10B981; height:48px;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.8rem;">Sucesso / Concluído</strong><span class="xp-mono" style="font-size:0.7rem; color:var(--xp-ink-muted);">#10B981</span></div>
+          </div>
+          <div class="xp-swatch" data-xp-copy="--xp-warning: #F59E0B">
+            <div class="xp-swatch-color" style="background:#F59E0B; height:48px;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.8rem;">Alerta / Dinâmica</strong><span class="xp-mono" style="font-size:0.7rem; color:var(--xp-ink-muted);">#F59E0B</span></div>
+          </div>
+          <div class="xp-swatch" data-xp-copy="--xp-danger: #EF4444">
+            <div class="xp-swatch-color" style="background:#EF4444; height:48px;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.8rem;">Erro / Cancelamento</strong><span class="xp-mono" style="font-size:0.7rem; color:var(--xp-ink-muted);">#EF4444</span></div>
+          </div>
+          <div class="xp-swatch" data-xp-copy="--xp-orange-500: #FF4D00">
+            <div class="xp-swatch-color" style="background:var(--xp-gradient-brand); height:48px;"></div>
+            <div class="xp-swatch-meta"><strong style="font-size:0.8rem;">Em Trânsito (Live)</strong><span class="xp-mono" style="font-size:0.7rem; color:var(--xp-ink-muted);">Volt Gradient</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 / TIPOGRAFIA & ESPAÇAMENTOS -->
+    <section id="typography" class="xp-section">
+      <div class="xp-container">
+        <span class="xp-eyebrow">03 / Foundations</span>
+        <h2 class="xp-h2" style="margin:8px 0 24px;">Tipografia &amp; Escala de Espaçamentos</h2>
+
+        <div class="xp-card" style="margin-bottom:28px;">
+          <div class="xp-typo-row">
+            <span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">DISPLAY / HERO</span>
+            <div class="xp-display" style="font-size:2.6rem;">Chegue em minutos.</div>
+            <span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted); text-align:right;">Space Grotesk 700</span>
+          </div>
+          <div class="xp-typo-row">
+            <span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">HEADING H2</span>
+            <div class="xp-h2">Para onde vamos hoje?</div>
+            <span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted); text-align:right;">2.5rem / -0.03em</span>
+          </div>
+          <div class="xp-typo-row">
+            <span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">BODY UI</span>
+            <div class="xp-text" style="color:var(--xp-ink-primary);">Motoristas verificados, tarifa transparente e acompanhamento ao vivo em cada curva.</div>
+            <span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted); text-align:right;">Inter 400 / 1.55</span>
+          </div>
+          <div class="xp-typo-row" style="border-bottom:0;">
+            <span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted);">MONO / TELEMETRIA</span>
+            <div class="xp-mono" style="font-size:1.15rem; font-weight:700; color:var(--xp-orange-400);">ETA 03 MIN · 1,4 KM · R$ 18,90 · QXP-4E82</div>
+            <span class="xp-mono" style="font-size:0.72rem; color:var(--xp-ink-muted); text-align:right;">JetBrains Mono</span>
+          </div>
+        </div>
+
+        <!-- Régua de Espaçamentos (Base 4px) -->
+        <div class="xp-card">
+          <h4 class="xp-h4" style="margin-bottom:14px;">Escala de Espaçamentos (Base 4px)</h4>
+          <div class="xp-space-row"><span class="xp-mono" style="font-size:0.76rem;">--xp-space-1</span><span class="xp-mono" style="font-size:0.76rem; color:var(--xp-ink-muted);">4px</span><div class="xp-space-bar" style="width:8px;"></div></div>
+          <div class="xp-space-row"><span class="xp-mono" style="font-size:0.76rem;">--xp-space-2</span><span class="xp-mono" style="font-size:0.76rem; color:var(--xp-ink-muted);">8px</span><div class="xp-space-bar" style="width:16px;"></div></div>
+          <div class="xp-space-row"><span class="xp-mono" style="font-size:0.76rem;">--xp-space-4</span><span class="xp-mono" style="font-size:0.76rem; color:var(--xp-ink-muted);">16px</span><div class="xp-space-bar" style="width:40px;"></div></div>
+          <div class="xp-space-row"><span class="xp-mono" style="font-size:0.76rem;">--xp-space-6</span><span class="xp-mono" style="font-size:0.76rem; color:var(--xp-ink-muted);">24px</span><div class="xp-space-bar" style="width:72px;"></div></div>
+          <div class="xp-space-row"><span class="xp-mono" style="font-size:0.76rem;">--xp-space-8</span><span class="xp-mono" style="font-size:0.76rem; color:var(--xp-ink-muted);">32px</span><div class="xp-space-bar" style="width:112px;"></div></div>
+          <div class="xp-space-row"><span class="xp-mono" style="font-size:0.76rem;">--xp-space-12</span><span class="xp-mono" style="font-size:0.76rem; color:var(--xp-ink-muted);">48px</span><div class="xp-space-bar" style="width:180px;"></div></div>
+          <div class="xp-space-row" style="border-bottom:0;"><span class="xp-mono" style="font-size:0.76rem;">--xp-space-16</span><span class="xp-mono" style="font-size:0.76rem; color:var(--xp-ink-muted);">64px</span><div class="xp-space-bar" style="width:260px;"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 / BOTÕES & CONTROLES -->
+    <section id="buttons" class="xp-section">
+      <div class="xp-container">
+        <span class="xp-eyebrow">04 / Interactive Actions</span>
+        <h2 class="xp-h2" style="margin:8px 0 24px;">Botões, Tabs &amp; Switches</h2>
+
+        <div class="xp-card" style="margin-bottom:20px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:22px;">
+            <button type="button" class="xp-btn xp-btn-brand">
+              <span data-xp-icon="car-sport" data-size="18"></span>
+              <span>Solicitar Xpress</span>
+            </button>
+            <button type="button" class="xp-btn xp-btn-contrast">Confirmar Embarque</button>
+            <button type="button" class="xp-btn xp-btn-soft">Agendar Corrida</button>
+            <button type="button" class="xp-btn xp-btn-outline">Ver Recibo</button>
+            <button type="button" class="xp-btn xp-btn-ghost">Pular</button>
+            <button type="button" class="xp-btn xp-btn-danger">Cancelar</button>
+            <button type="button" class="xp-btn xp-btn-brand" disabled>Indisponível</button>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; padding-top:18px; border-top:1px solid var(--xp-border-subtle);">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button type="button" class="xp-btn-beam" onclick="XpSystem.toast({ variant: 'ride', title: 'Buscando motorista próximo...', message: '4 carros Xpress a menos de 600 m de você.', meta: 'RADAR' })">
+                <span class="xp-btn-beam-orbit"></span>
+                <span class="xp-btn-beam-inner">
+                  <span data-xp-icon="bolt" data-size="16"></span>
+                  <span>Chamada Prioritária 1px Beam</span>
+                </span>
+              </button>
+              <button type="button" class="xp-btn xp-btn-soft xp-btn-icon" aria-label="Ligar para motorista"><span data-xp-icon="phone" data-size="17"></span></button>
+              <button type="button" class="xp-btn xp-btn-soft xp-btn-icon" aria-label="Chat com motorista"><span data-xp-icon="chat" data-size="17"></span></button>
+              <button type="button" class="xp-btn xp-btn-soft xp-btn-icon" aria-label="Compartilhar rota"><span data-xp-icon="share" data-size="17"></span></button>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:12px;">
+              <label class="xp-switch">
+                <input type="checkbox" checked />
+                <span class="xp-switch-track"></span>
+              </label>
+              <span class="xp-text" style="font-size:0.84rem; color:var(--xp-ink-primary); font-weight:600;">Compartilhar rota ao vivo</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="xp-card" data-xp-tabs>
+          <div class="xp-tab-list" role="tablist">
+            <button type="button" class="xp-tab is-active" role="tab" aria-selected="true" data-tab-target="xp-tab-now">Agora</button>
+            <button type="button" class="xp-tab" role="tab" aria-selected="false" data-tab-target="xp-tab-sched">Agendar</button>
+            <button type="button" class="xp-tab" role="tab" aria-selected="false" data-tab-target="xp-tab-corp">Corporativo</button>
+          </div>
+          <div class="xp-tab-panel is-active" role="tabpanel" data-tab-panel="xp-tab-now">
+            <p class="xp-text">Embarque imediato com tempo médio de chegada de <strong style="color:var(--xp-orange-400);">2 a 4 minutos</strong> em toda a região metropolitana.</p>
+          </div>
+          <div class="xp-tab-panel" role="tabpanel" data-tab-panel="xp-tab-sched">
+            <p class="xp-text">Reserve sua viagem com até <strong>30 dias de antecedência</strong> e garantia de motorista designado 15 minutos antes.</p>
+          </div>
+          <div class="xp-tab-panel" role="tabpanel" data-tab-panel="xp-tab-corp">
+            <p class="xp-text">Faturamento centralizado por centro de custo, recibos automáticos e política de viagens para sua equipe.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 / INPUTS & ROUTE COMPOSER -->
+    <section id="inputs" class="xp-section">
+      <div class="xp-container">
+        <span class="xp-eyebrow">05 / Forms &amp; Mobility Inputs</span>
+        <h2 class="xp-h2" style="margin:8px 0 24px;">Compositor de Rota &amp; Campos de Entrada</h2>
+
+        <div class="xp-grid-2">
+          <!-- Assinatura Xpress: Route Composer -->
+          <div class="xp-card xp-flashlight">
+            <span class="xp-eyebrow" style="margin-bottom:14px;">Componente Assinatura</span>
+            <h3 class="xp-h3" style="margin-bottom:16px;">Route Composer (Origem → Destino)</h3>
+
+            <div class="xp-route-composer" style="margin-bottom:16px;">
+              <div class="xp-route-track" aria-hidden="true">
+                <span class="xp-route-dot-origin"></span>
+                <span class="xp-route-line"></span>
+                <span class="xp-route-dot-dest"></span>
+              </div>
+              <input id="xpOriginInput" class="xp-input" type="text" value="Av. Oceânica, 420 · Barra" aria-label="Local de embarque" />
+              <button id="xpSwapBtn" type="button" class="xp-btn xp-btn-soft xp-btn-icon" style="grid-row:1 / span 2;" aria-label="Inverter origem e destino">
+                <span data-xp-icon="swap" data-size="17"></span>
+              </button>
+              <input id="xpDestInput" class="xp-input" type="text" value="Aeroporto Internacional de Salvador" aria-label="Destino" />
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <span class="xp-mono" style="font-size:0.78rem; color:var(--xp-ink-secondary);">Distância est.: <strong style="color:var(--xp-ink-primary);">26,4 km · 34 min</strong></span>
+              <button type="button" class="xp-btn xp-btn-brand xp-btn-sm" onclick="XpSystem.toast({ variant: 'ride', title: 'Rota calculada', message: document.getElementById('xpOriginInput').value + ' → ' + document.getElementById('xpDestInput').value, meta: '34 MIN' })">
+                <span>Calcular Tarifa</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Inputs & Estados de Validação -->
+          <div class="xp-card">
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div class="xp-field">
+                <label class="xp-label" for="xpSearchDemo">Busca com ícone</label>
+                <div class="xp-input-wrap">
+                  <span class="xp-input-icon" data-xp-icon="search" data-size="16"></span>
+                  <input id="xpSearchDemo" class="xp-input has-icon" type="text" placeholder="Buscar endereço, shopping ou aeroporto..." />
+                </div>
+              </div>
+
+              <div class="xp-grid-2" style="gap:12px;">
+                <div class="xp-field">
+                  <label class="xp-label" for="xpCouponOk">Cupom aplicado</label>
+                  <input id="xpCouponOk" class="xp-input is-success xp-mono" type="text" value="XPRESS20" />
+                  <span class="xp-helper is-success">20% OFF válido nesta corrida.</span>
+                </div>
+                <div class="xp-field">
+                  <label class="xp-label" for="xpCardErr">Cartão expirado</label>
+                  <input id="xpCardErr" class="xp-input is-error xp-mono" type="text" value="•••• 4910" />
+                  <span class="xp-helper is-error">Atualize a forma de pagamento.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 / ALERTAS & TOASTS SEMÂNTICOS -->
+    <section id="alerts" class="xp-section">
+      <div class="xp-container">
+        <span class="xp-eyebrow">06 / Feedback &amp; Telemetry</span>
+        <h2 class="xp-h2" style="margin:8px 0 24px;">Alertas Inline &amp; Toasts Semânticos</h2>
+
+        <div class="xp-grid-2" style="margin-bottom:22px;">
+          <div class="xp-alert xp-alert-ride">
+            <span data-xp-icon="car-sport" data-size="20" style="color:var(--xp-orange-500);"></span>
+            <div><strong style="display:block;">Motorista a 2 minutos</strong><span>Carlos Eduardo está dobrando a Av. Sete de Setembro.</span></div>
+          </div>
+          <div class="xp-alert xp-alert-success">
+            <span data-xp-icon="check-circle" data-size="20"></span>
+            <div><strong style="display:block;">Pagamento aprovado</strong><span>Recibo de R$ 18,90 enviado para o seu e-mail.</span></div>
+          </div>
+          <div class="xp-alert xp-alert-warning">
+            <span data-xp-icon="alert-triangle" data-size="20"></span>
+            <div><strong style="display:block;">Alta demanda na região</strong><span>Tarifa dinâmica 1.3x ativa nos próximos 10 minutos.</span></div>
+          </div>
+          <div class="xp-alert xp-alert-danger">
+            <span data-xp-icon="x-circle" data-size="20"></span>
+            <div><strong style="display:block;">GPS temporariamente sem sinal</strong><span>Ative a localização precisa para agilizar o embarque.</span></div>
+          </div>
+        </div>
+
+        <div class="xp-card" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <span class="xp-text" style="color:var(--xp-ink-primary); font-weight:600;">Disparar Toasts ao vivo:</span>
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <button type="button" class="xp-btn xp-btn-brand xp-btn-sm" onclick="XpSystem.toast({ variant: 'ride', title: 'Motorista chegou!', message: 'Honda Civic Prata · Placa QXP-4E82 aguardando no ponto.', meta: 'EMBARQUE' })">Toast Corrida</button>
+            <button type="button" class="xp-btn xp-btn-soft xp-btn-sm" onclick="XpSystem.toast({ variant: 'success', title: 'Corrida finalizada', message: 'Obrigado por viajar de Xpress! Avalie com 5 estrelas.', meta: 'OK' })">Toast Sucesso</button>
+            <button type="button" class="xp-btn xp-btn-soft xp-btn-sm" onclick="XpSystem.toast({ variant: 'warning', title: 'Trânsito intenso à frente', message: 'Recalculamos a rota para economizar 6 minutos.', meta: 'ROTA' })">Toast Warning</button>
+            <button type="button" class="xp-btn xp-btn-danger xp-btn-sm" onclick="XpSystem.toast({ variant: 'error', title: 'Cartão recusado', message: 'Selecione Pix ou outro cartão para confirmar.', meta: 'ERRO' })">Toast Erro</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 / COMPONENTES DE MOBILIDADE (RIDE TIERS + LIVE DRIVER 3D + MODAL + ACCORDION) -->
+    <section id="mobility" class="xp-section">
+      <div class="xp-container">
+        <span class="xp-eyebrow">07 / Xpress Mobility Showcase</span>
+        <h2 class="xp-h2" style="margin:8px 0 24px;">Experiência Real do App Xpress</h2>
+
+        <div class="xp-grid-2" style="align-items:start;">
+          <!-- Seletor de Categorias de Corrida -->
+          <div class="xp-card" style="display:flex; flex-direction:column; gap:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <h3 class="xp-h3">Escolha sua categoria</h3>
+              <span class="xp-badge xp-badge-brand">Tarifa fixa</span>
+            </div>
+
+            <div class="xp-ride-tier is-selected" data-tier="Xpress Go" data-price="R$ 18,90" data-eta="3 min">
+              <div style="display:flex; align-items:center; gap:14px;">
+                <span data-xp-icon="car" data-size="26" style="color:var(--xp-orange-500);"></span>
+                <div>
+                  <strong style="display:block; font-family:var(--xp-font-display);">Xpress Go</strong>
+                  <span class="xp-text" style="font-size:0.78rem;">Econômico · Chega em 3 min · 4 lugares</span>
+                </div>
+              </div>
+              <strong class="xp-mono" style="font-size:1rem;">R$ 18,90</strong>
+            </div>
+
+            <div class="xp-ride-tier" data-tier="Xpress Black" data-price="R$ 29,50" data-eta="4 min">
+              <div style="display:flex; align-items:center; gap:14px;">
+                <span data-xp-icon="car-sport" data-size="26"></span>
+                <div>
+                  <strong style="display:block; font-family:var(--xp-font-display);">Xpress Black</strong>
+                  <span class="xp-text" style="font-size:0.78rem;">Sedans premium · Ar-condicionado · 4 min</span>
+                </div>
+              </div>
+              <strong class="xp-mono" style="font-size:1rem;">R$ 29,50</strong>
+            </div>
+
+            <div class="xp-ride-tier" data-tier="Xpress Flash" data-price="R$ 11,40" data-eta="2 min">
+              <div style="display:flex; align-items:center; gap:14px;">
+                <span data-xp-icon="moto" data-size="26"></span>
+                <div>
+                  <strong style="display:block; font-family:var(--xp-font-display);">Xpress Flash</strong>
+                  <span class="xp-text" style="font-size:0.78rem;">Moto ágil no trânsito · Chega em 2 min</span>
+                </div>
+              </div>
+              <strong class="xp-mono" style="font-size:1rem;">R$ 11,40</strong>
+            </div>
+
+            <button id="xpConfirmRideBtn" type="button" class="xp-btn xp-btn-brand xp-btn-lg" style="width:100%; margin-top:6px;">
+              <span>Confirmar Xpress Go · R$ 18,90</span>
+            </button>
+          </div>
+
+          <!-- Card 3D do Motorista + Accordion -->
+          <div style="display:flex; flex-direction:column; gap:18px;">
+            <div class="xp-driver-card" data-xp-tilt>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+                <span class="xp-badge xp-badge-brand"><span class="xp-live-dot"></span> EM ROTA · 2 MIN</span>
+                <span class="xp-mono" style="font-size:0.8rem; font-weight:700; color:#FFFFFF; padding:4px 10px; border-radius:8px; background:#09090B;">QXP-4E82</span>
+              </div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px;">
+                <div style="display:flex; align-items:center; gap:14px;">
+                  <div style="width:52px; height:52px; border-radius:50%; background:var(--xp-gradient-brand); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-family:var(--xp-font-display); font-weight:700; font-size:1.1rem;">CE</div>
+                  <div>
+                    <div style="font-family:var(--xp-font-display); font-weight:700; font-size:1.1rem;">Carlos Eduardo</div>
+                    <div style="font-size:0.82rem; color:var(--xp-ink-secondary);">Honda Civic Touring · Prata</div>
+                  </div>
+                </div>
+                <div style="text-align:right;">
+                  <div class="xp-mono" style="font-weight:700; color:var(--xp-orange-500);">★ 4.98</div>
+                  <div style="font-size:0.72rem; color:var(--xp-ink-muted);">2.480 corridas</div>
+                </div>
+              </div>
+
+              <!-- Rota animada -->
+              <svg width="100%" height="34" viewBox="0 0 360 34" fill="none" style="margin-bottom:16px;">
+                <path d="M12 17 H348" stroke="var(--xp-border-strong)" stroke-width="3" stroke-linecap="round"/>
+                <path d="M12 17 H245" stroke="#FF4D00" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" style="animation:xpRouteFlow 2.2s linear infinite;"/>
+                <circle cx="12" cy="17" r="5" fill="var(--xp-ink-primary)"/>
+                <circle cx="245" cy="17" r="6" fill="#FF4D00"/>
+                <rect x="342" y="12" width="10" height="10" rx="2" fill="var(--xp-ink-primary)"/>
+              </svg>
+
+              <div style="display:flex; gap:10px;">
+                <button type="button" class="xp-btn xp-btn-soft xp-btn-sm" style="flex:1;">
+                  <span data-xp-icon="chat" data-size="15"></span><span>Mensagem</span>
+                </button>
+                <button type="button" class="xp-btn xp-btn-soft xp-btn-sm" style="flex:1;">
+                  <span data-xp-icon="shield-check" data-size="15"></span><span>Segurança</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Accordion -->
+            <div class="xp-accordion" data-xp-accordion>
+              <button type="button" class="xp-accordion-trigger" aria-expanded="false">
+                <span>Detalhes transparentes da tarifa</span>
+                <span class="xp-accordion-chevron" data-xp-icon="chevron-down" data-size="16"></span>
+              </button>
+              <div class="xp-accordion-panel">
+                Tarifa base R$ 5,50 + distância estimada R$ 11,40 + taxa de segurança R$ 2,00. Sem surpresas no destino.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 / MOTION & TRANSIÇÕES -->
+    <section id="motion" class="xp-section">
+      <div class="xp-container">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px; margin-bottom:28px;">
+          <div>
+            <span class="xp-eyebrow">08 / Motion &amp; Physics</span>
+            <h2 class="xp-h2" style="margin-top:8px;">Animações, Deck 3D &amp; Transições</h2>
+          </div>
+          <button type="button" class="xp-btn xp-btn-outline xp-btn-sm" onclick="XpSystem.replayMotion('#xpMotionLab')">
+            <span>Reproduzir Animações</span>
+          </button>
+        </div>
+
+        <div id="xpMotionLab" class="xp-grid-2" style="align-items:center; margin-bottom:34px;">
+          <!-- 3D Perspective Card Deck -->
+          <div data-xp-deck>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <span class="xp-mono" style="font-size:0.74rem; color:var(--xp-ink-muted);">JORNADA XPRESS (DECK 3D)</span>
+              <span class="xp-mono" style="font-size:0.76rem; font-weight:700; color:var(--xp-orange-500);" data-xp-deck-counter>01 / 03</span>
+            </div>
+            <div class="xp-deck-stage">
+              <div class="xp-deck-card" data-pos="0">
+                <span class="xp-badge xp-badge-brand" style="align-self:flex-start;">01 · DESTINO</span>
+                <div>
+                  <h3 class="xp-h3">Toque único no destino</h3>
+                  <p class="xp-text" style="margin-top:6px;">Sugestões inteligentes de casa, trabalho e locais frequentes com tarifa fechada antes de chamar.</p>
+                </div>
+              </div>
+              <div class="xp-deck-card" data-pos="1">
+                <span class="xp-badge xp-badge-brand" style="align-self:flex-start;">02 · EMBARQUE</span>
+                <div>
+                  <h3 class="xp-h3">Código PIN &amp; Radar Ao Vivo</h3>
+                  <p class="xp-text" style="margin-top:6px;">Acompanhe a aproximação em tempo real e valide sua viagem com PIN de segurança de 4 dígitos.</p>
+                </div>
+              </div>
+              <div class="xp-deck-card" data-pos="2">
+                <span class="xp-badge xp-badge-brand" style="align-self:flex-start;">03 · CHEGADA</span>
+                <div>
+                  <h3 class="xp-h3">Pagamento invisível</h3>
+                  <p class="xp-text" style="margin-top:6px;">Desembarque sem fricção com Pix automático, Apple Pay, Google Pay ou cartão cadastrado.</p>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:center; gap:10px; margin-top:12px;">
+              <button type="button" class="xp-btn xp-btn-soft xp-btn-sm" data-xp-deck-prev>Anterior</button>
+              <button type="button" class="xp-btn xp-btn-brand xp-btn-sm" data-xp-deck-next>Próximo Passo</button>
+            </div>
+          </div>
+
+          <!-- Curvas & Durações -->
+          <div class="xp-card xp-reveal is-visible">
+            <h4 class="xp-h4" style="margin-bottom:14px;">Tokens de Transição</h4>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div style="padding:12px 14px; border-radius:12px; background:var(--xp-bg-subtle); display:flex; justify-content:space-between; gap:10px;">
+                <strong>Micro-interações</strong>
+                <span class="xp-mono" style="font-size:0.75rem; color:var(--xp-orange-400);">160ms · ease-out</span>
+              </div>
+              <div style="padding:12px 14px; border-radius:12px; background:var(--xp-bg-subtle); display:flex; justify-content:space-between; gap:10px;">
+                <strong>Cards, Modais &amp; Tabs</strong>
+                <span class="xp-mono" style="font-size:0.75rem; color:var(--xp-orange-400);">280ms · cubic-bezier(.16,1,.3,1)</span>
+              </div>
+              <div style="padding:12px 14px; border-radius:12px; background:var(--xp-bg-subtle); display:flex; justify-content:space-between; gap:10px;">
+                <strong>Switch &amp; Spring Bounce</strong>
+                <span class="xp-mono" style="font-size:0.75rem; color:var(--xp-orange-400);">220ms · cubic-bezier(.34,1.56,.64,1)</span>
+              </div>
+              <div style="padding:12px 14px; border-radius:12px; background:var(--xp-bg-subtle); display:flex; justify-content:space-between; gap:10px;">
+                <strong>Scroll Blur-Up Reveal</strong>
+                <span class="xp-mono" style="font-size:0.75rem; color:var(--xp-orange-400);">800ms · blur(8px) → 0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kinetic Marquee -->
+        <div class="xp-marquee-wrap">
+          <div class="xp-marquee-track">
+            <span class="xp-badge xp-badge-brand">XPRESS GO</span>
+            <span class="xp-badge">XPRESS BLACK</span>
+            <span class="xp-badge xp-badge-brand">XPRESS FLASH MOTO</span>
+            <span class="xp-badge">TARIFA TRANSPARENTE</span>
+            <span class="xp-badge xp-badge-brand">SEGURANÇA 24H</span>
+            <span class="xp-badge">PIN DE EMBARQUE</span>
+            <span class="xp-badge xp-badge-brand">XPRESS GO</span>
+            <span class="xp-badge">XPRESS BLACK</span>
+            <span class="xp-badge xp-badge-brand">XPRESS FLASH MOTO</span>
+            <span class="xp-badge">TARIFA TRANSPARENTE</span>
+            <span class="xp-badge xp-badge-brand">SEGURANÇA 24H</span>
+            <span class="xp-badge">PIN DE EMBARQUE</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 / ICONOGRAFIA AUTORAL (28 ÍCONES) -->
+    <section id="icons" class="xp-section" style="border-bottom:0;">
+      <div class="xp-container">
+        <span class="xp-eyebrow">09 / Custom Mobility Iconography</span>
+        <h2 class="xp-h2" style="margin:8px 0 10px;">28 Ícones Vetoriais Xpress</h2>
+        <p class="xp-text" style="margin-bottom:24px;">Traço geométrico 1.9px rounded. Clique em qualquer ícone para copiar o atributo <code>data-xp-icon</code>.</p>
+        <div id="xpIconsGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:12px;"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO DE CORRIDA -->
+  <div id="xpRideModal" class="xp-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="xpRideModalTitle">
+    <div class="xp-modal-sheet">
+      <div style="padding:22px 26px; background:var(--xp-gradient-obsidian); border-bottom:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <span class="xp-eyebrow">Confirmação Xpress</span>
+          <h3 id="xpRideModalTitle" class="xp-h3" style="color:#fff; margin-top:4px;">Pronto para embarcar?</h3>
+        </div>
+        <button type="button" class="xp-btn xp-btn-soft xp-btn-sm" onclick="document.getElementById('xpRideModal').classList.remove('is-open')">✕</button>
+      </div>
+      <div style="padding:24px 26px;">
+        <p id="xpRideModalSummary" class="xp-text" style="color:var(--xp-ink-primary); margin-bottom:18px;"></p>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="xp-btn xp-btn-outline xp-btn-sm" onclick="document.getElementById('xpRideModal').classList.remove('is-open')">Voltar</button>
+          <button type="button" class="xp-btn xp-btn-brand xp-btn-sm" onclick="document.getElementById('xpRideModal').classList.remove('is-open'); XpSystem.toast({ variant: 'success', title: 'Motorista confirmado!', message: 'Carlos Eduardo está a caminho. PIN de embarque: 4829.', meta: 'PIN 4829' })">Chamar Agora</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer style="border-top:1px solid var(--xp-border-subtle); padding:28px 24px; text-align:center;">
+    <span class="xp-mono" style="font-size:0.75rem; color:var(--xp-ink-muted);">xpsystem v1.0 · Xpress Mobility Design System · Obsidian · Grays · Volt Orange #FF4D00 · White</span>
+  </footer>
+
+  <script src="./xpsystem.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tema escuro / claro
+      const themeBtn = document.getElementById('themeToggleBtn');
+      if (themeBtn) themeBtn.addEventListener('click', () => XpSystem.toggleTheme());
+
+      // Swap Origem <-> Destino
+      const swapBtn = document.getElementById('xpSwapBtn');
+      if (swapBtn) {
+        swapBtn.addEventListener('click', () => {
+          const orig = document.getElementById('xpOriginInput');
+          const dest = document.getElementById('xpDestInput');
+          const tmp = orig.value;
+          orig.value = dest.value;
+          dest.value = tmp;
+        });
+      }
+
+      // Seletor interativo de categoria de corrida
+      let selectedTier = { name: 'Xpress Go', price: 'R$ 18,90', eta: '3 min' };
+      const confirmBtn = document.getElementById('xpConfirmRideBtn');
+      document.querySelectorAll('.xp-ride-tier').forEach((tierEl) => {
+        tierEl.addEventListener('click', () => {
+          document.querySelectorAll('.xp-ride-tier').forEach((el) => el.classList.remove('is-selected'));
+          tierEl.classList.add('is-selected');
+          selectedTier = {
+            name: tierEl.getAttribute('data-tier'),
+            price: tierEl.getAttribute('data-price'),
+            eta: tierEl.getAttribute('data-eta')
+          };
+          if (confirmBtn) confirmBtn.innerHTML = `<span>Confirmar ${selectedTier.name} · ${selectedTier.price}</span>`;
+        });
+      });
+
+      if (confirmBtn) {
+        confirmBtn.addEventListener('click', () => {
+          document.getElementById('xpRideModalSummary').textContent =
+            `${selectedTier.name} com chegada estimada em ${selectedTier.eta} por ${selectedTier.price} (tarifa fixa).`;
+          document.getElementById('xpRideModal').classList.add('is-open');
+        });
+      }
+
+      // Renderiza grade de 28 ícones copiáveis
+      const iconsGrid = document.getElementById('xpIconsGrid');
+      if (iconsGrid && window.XpSystem) {
+        Object.keys(XpSystem.icons).forEach((name) => {
+          const tile = document.createElement('div');
+          tile.className = 'xp-icon-tile';
+          tile.setAttribute('data-xp-copy', `data-xp-icon="${name}"`);
+          tile.innerHTML = `<span data-xp-icon="${name}" data-size="24"></span><span class="xp-mono" style="font-size:0.68rem; color:var(--xp-ink-muted);">${name}</span>`;
+          iconsGrid.appendChild(tile);
+        });
+        XpSystem.renderIcons(iconsGrid);
+        XpSystem.initCopyTokens();
+      }
+    });
+  </script>
+</body>
+</html>

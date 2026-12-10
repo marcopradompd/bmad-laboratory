@@ -10,6 +10,8 @@ export type BenefitCategory =
   | 'Serviços'
   | 'Varejo';
 
+export type PromoLinkSyncStatus = 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILED';
+
 export interface ClubPromoLinkRecord {
   id: string;
   url: string;
@@ -17,6 +19,10 @@ export interface ClubPromoLinkRecord {
   addedAt: string;
   lastSyncedAt?: string;
   extractedCount?: number;
+  geocodedUnitsCount?: number;
+  status?: PromoLinkSyncStatus;
+  lastError?: string;
+  lastRunDurationMs?: number;
 }
 
 export interface ClubRecord {
@@ -25,6 +31,8 @@ export interface ClubRecord {
   name: string;
   segment: string;
   membersEstimate: number;
+  city?: string;
+  state?: string;
   isActive: boolean;
   promoLinks?: ClubPromoLinkRecord[];
 }
@@ -96,6 +104,8 @@ export interface EnrichedBenefitItem {
   distanceMeters: number;
   distanceLabel: string;
   mapsUrl: string;
+  sourceLinkAlias?: string;
+  sourceLinkUrl?: string;
 }
 
 export interface BenefitBeneficiaryRecord {

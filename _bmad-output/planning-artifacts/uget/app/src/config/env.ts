@@ -32,5 +32,9 @@ export const env = {
   jwtRefreshSecret: requireSecret('JWT_REFRESH_SECRET', 'uget_dev_refresh_secret_minimum_64_chars_change_in_production_2026!', 32),
   jwtAccessTtlSeconds: Number(process.env.JWT_ACCESS_TTL_SECONDS || 900),       // 15 min
   jwtRefreshTtlSeconds: Number(process.env.JWT_REFRESH_TTL_SECONDS || 604800),  // 7 dias
-  policyVersion: '2026.11'
+  policyVersion: '2026.11',
+  googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '',
+  defaultCity: process.env.UGET_DEFAULT_CITY || 'Salvador',
+  defaultState: process.env.UGET_DEFAULT_STATE || 'BA',
+  linkResyncIntervalMs: Number(process.env.UGET_LINK_RESYNC_INTERVAL_MS || 6 * 60 * 60 * 1000) // 6h
 };

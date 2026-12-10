@@ -42,6 +42,7 @@ export function listNearbyBenefits(params: {
   query?: string;
   userId?: string | null;
   currentHour?: number;
+  includeOutOfRadius?: boolean;
 }): EnrichedBenefitItem[] {
   const radiusM = Math.min(50000, Math.max(100, Number(params.radiusMeters) || 5000));
   const activeClubSet = params.clubIds && params.clubIds.length > 0 ? new Set(params.clubIds) : null;
@@ -82,7 +83,7 @@ export function listNearbyBenefits(params: {
       }
     }
 
-    if (minDist > radiusM) continue;
+    if (!params.includeOutOfRadius && minDist > radiusM) continue;
 
     results.push({
       id: benefit.id,
@@ -109,7 +110,9 @@ export function listNearbyBenefits(params: {
       unit: closestUnit,
       distanceMeters: minDist,
       distanceLabel: formatDistanceLabel(minDist),
-      mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${closestUnit.lat},${closestUnit.lon}`
+      mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${closestUnit.lat},${closestUnit.lon}`,
+      ...(benefit.sourceLinkAlias ? { sourceLinkAlias: benefit.sourceLinkAlias } : {}),
+      ...(benefit.sourceLinkUrl ? { sourceLinkUrl: benefit.sourceLinkUrl } : {})
     });
   }
 

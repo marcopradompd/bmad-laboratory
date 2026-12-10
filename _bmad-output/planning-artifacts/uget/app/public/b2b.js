@@ -163,6 +163,7 @@
     wizTitleInput: document.getElementById('wizTitleInput'),
     wizDiscountInput: document.getElementById('wizDiscountInput'),
     wizRulesInput: document.getElementById('wizRulesInput'),
+    wizSourceLinkInput: document.getElementById('wizSourceLinkInput'),
     // Accordion Beneficiário
     beneficiaryAccordion: document.getElementById('beneficiaryAccordion'),
     beneficiaryAccordionTrigger: document.getElementById('beneficiaryAccordionTrigger'),
@@ -395,6 +396,7 @@
       els.wizTitleInput.value = editData.benefit.title || '';
       els.wizDiscountInput.value = editData.benefit.discountLabel || '';
       els.wizRulesInput.value = editData.benefit.rules || '';
+      if (els.wizSourceLinkInput) els.wizSourceLinkInput.value = editData.benefit.sourceLinkUrl || '';
       state.wizard.beneficiaries = (editData.beneficiaries || []).map((b) => ({ ...b }));
     } else {
       state.wizard.editingBenefitId = null;
@@ -403,6 +405,7 @@
       els.wizTitleInput.value = '';
       els.wizDiscountInput.value = '';
       els.wizRulesInput.value = '';
+      if (els.wizSourceLinkInput) els.wizSourceLinkInput.value = '';
       state.wizard.beneficiaries = [];
     }
 
@@ -554,6 +557,7 @@
       title: els.wizTitleInput.value.trim(),
       discountLabel: els.wizDiscountInput.value.trim(),
       rules: els.wizRulesInput.value.trim(),
+      sourceLinkUrl: els.wizSourceLinkInput ? els.wizSourceLinkInput.value.trim() || undefined : undefined,
       beneficiaries: state.wizard.beneficiaries
     };
     const isEdit = Boolean(state.wizard.editingBenefitId);
@@ -632,6 +636,12 @@
   function buildOfflineDashboard() {
     const sharedClubs = readShared(SHARED_CLUBS_KEY, DEMO_CLUBS);
     const sharedPartners = readShared(SHARED_PARTNERS_KEY, DEMO_PARTNERS);
+    if (state.offlineRole === 'CLUB_MANAGER') {
+      const activeClub = sharedClubs.find((c) => c.id === state.offlineTenantId);
+      if (activeClub && Array.isArray(activeClub.promoLinks) && activeClub.promoLinks.length > 0) {
+        extractOfflineBenefitsForLinks(activeClub, activeClub.promoLinks);
+      }
+    }
     state.offlineBenefits = readShared(SHARED_BENEFITS_KEY, DEMO_BENEFITS);
 
     const scoped = state.offlineBenefits.filter((b) =>
@@ -741,7 +751,11 @@
     benefits.forEach((b) => {
       const tr = document.createElement('tr');
       const originHtml = b.sourceLinkAlias
-        ? `<div style="margin-top:2px;"><span class="uget-link-origin-badge" title="${escapeHtml(b.sourceLinkUrl || '')}"><span data-uget-icon="link" data-size="11"></span><span>${escapeHtml(b.sourceLinkAlias)}</span></span></div>`
+        ? `<div style="margin-top:4px;">${
+            b.sourceLinkUrl
+              ? `<a href="${escapeHtml(b.sourceLinkUrl)}" target="_blank" rel="noopener noreferrer" class="uget-link-origin-badge" style="text-decoration:none;" title="${escapeHtml(b.sourceLinkUrl)}"><span data-uget-icon="link" data-size="11"></span><span>${escapeHtml(b.sourceLinkAlias)}</span></a>`
+              : `<span class="uget-link-origin-badge"><span data-uget-icon="link" data-size="11"></span><span>${escapeHtml(b.sourceLinkAlias)}</span></span>`
+          }</div>`
         : '';
       tr.innerHTML = `
         <td>
@@ -774,66 +788,71 @@
   let b2bLinkImporter = null;
 
   function extractOfflineBenefitsForLinks(club, links) {
-    if (!Array.isArray(links) || links.length === 0) return 0;
-    const allBenefits = readShared(SHARED_BENEFITS_KEY, DEMO_BENEFITS);
+    const safeLinks = Array.isArray(links) ? links : [];
+    const activeIds = new Set(safeLinks.map((l) => l.id));
+    const activeUrls = new Set(safeLinks.map((l) => String(l.url || '').toLowerCase()));
+
+    // Remove convênios importados cujos links foram excluídos
+    const allBenefits = readShared(SHARED_BENEFITS_KEY, DEMO_BENEFITS).filter((b) => {
+      if (b.clubId !== club.id) return true;
+      if (!b.sourceLinkId && !b.sourceLinkUrl) return true;
+      return (
+        (b.sourceLinkId && activeIds.has(b.sourceLinkId)) ||
+        (b.sourceLinkUrl && activeUrls.has(String(b.sourceLinkUrl).toLowerCase()))
+      );
+    });
+
     let added = 0;
 
-    links.forEach((lnk) => {
-      const exists = allBenefits.some(
+    safeLinks.forEach((lnk) => {
+      const drafts =
+        window.UgetDS && typeof window.UgetDS.extractDemoPartnersForLink === 'function'
+          ? window.UgetDS.extractDemoPartnersForLink(lnk.url, lnk.alias, club.name)
+          : [];
+
+      const matchingExisting = allBenefits.filter(
         (b) =>
           b.clubId === club.id &&
           (b.sourceLinkId === lnk.id || (b.sourceLinkUrl && b.sourceLinkUrl.toLowerCase() === lnk.url.toLowerCase()))
       );
-      if (exists) return;
 
-      let hostname = 'parceiro.com.br';
-      try {
-        hostname = new URL(lnk.url).hostname.replace(/^www\./, '');
-      } catch {
-        // ignore
-      }
-      const brandLabel = hostname.split('.')[0] || 'Parceiro';
-      const capBrand = brandLabel.charAt(0).toUpperCase() + brandLabel.slice(1);
+      // Se já existirem itens antigos de fallback (ex.: apenas 2 genéricos quando o catálogo tem 20), substitui automaticamente
+      const isStalePlaceholder =
+        matchingExisting.length > 0 &&
+        drafts.length > matchingExisting.length &&
+        matchingExisting.every((b) => /^Rede Conveniada |· /.test(String(b.partnerName || '')));
 
-      allBenefits.unshift(
-        {
-          id: `ben-lnk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          clubId: club.id,
-          clubName: club.name,
-          partnerId: `ptr-lnk-${brandLabel}`,
-          partnerName: `${capBrand} · ${lnk.alias}`,
-          title: `Convênio ${lnk.alias} — Condição Especial ${club.name}`,
-          discountLabel: '15% OFF',
-          rules: `Benefício extraído via link "${lnk.alias}" (${hostname}). Apresente seu uGet Pass no atendimento.`,
-          isActive: true,
-          beneficiaries: [],
-          sourceLinkId: lnk.id,
-          sourceLinkAlias: lnk.alias,
-          sourceLinkUrl: lnk.url
-        },
-        {
-          id: `ben-lnk-${Date.now() + 1}-${Math.random().toString(36).slice(2, 6)}`,
-          clubId: club.id,
-          clubName: club.name,
-          partnerId: `ptr-lnk-rede-${brandLabel}`,
-          partnerName: `Rede Conveniada ${lnk.alias}`,
-          title: `Vantagem Exclusiva ${lnk.alias}`,
-          discountLabel: '20% OFF',
-          rules: `Desconto exclusivo para associados ${club.name} extraído de "${lnk.alias}".`,
-          isActive: true,
-          beneficiaries: [],
-          sourceLinkId: lnk.id,
-          sourceLinkAlias: lnk.alias,
-          sourceLinkUrl: lnk.url
+      if (matchingExisting.length > 0 && !isStalePlaceholder) return;
+
+      if (isStalePlaceholder) {
+        const staleIds = new Set(matchingExisting.map((b) => b.id));
+        for (let i = allBenefits.length - 1; i >= 0; i--) {
+          if (staleIds.has(allBenefits[i].id)) allBenefits.splice(i, 1);
         }
-      );
-      added += 2;
+      }
+
+      const created = drafts.map((d, idx) => ({
+        id: `ben-lnk-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+        clubId: club.id,
+        clubName: club.name,
+        partnerId: `ptr-lnk-${d.partnerName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24)}`,
+        partnerName: d.partnerName,
+        title: d.title,
+        discountLabel: d.discountLabel,
+        rules: d.rules,
+        isActive: true,
+        beneficiaries: [],
+        sourceLinkId: lnk.id,
+        sourceLinkAlias: lnk.alias,
+        sourceLinkUrl: lnk.url
+      }));
+
+      allBenefits.unshift(...created);
+      added += created.length;
     });
 
-    if (added > 0) {
-      state.offlineBenefits = allBenefits;
-      writeShared(SHARED_BENEFITS_KEY, allBenefits);
-    }
+    state.offlineBenefits = allBenefits;
+    writeShared(SHARED_BENEFITS_KEY, allBenefits);
     return added;
   }
 
@@ -966,8 +985,8 @@
         try {
           const sc = JSON.parse(localStorage.getItem('uget_shared_clubs_v1') || 'null');
           const sp = JSON.parse(localStorage.getItem('uget_shared_partners_v1') || 'null');
-          if (Array.isArray(sc)) clubs = sc.filter((x) => x.isActive !== false);
-          if (Array.isArray(sp)) partners = sp.filter((x) => x.isActive !== false);
+          clubs = Array.isArray(sc) ? sc.filter((x) => x.isActive !== false) : DEMO_CLUBS;
+          partners = Array.isArray(sp) ? sp.filter((x) => x.isActive !== false) : DEMO_PARTNERS;
         } catch {
           // keep default options
         }
